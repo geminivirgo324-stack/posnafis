@@ -2,11 +2,14 @@ import React, { useMemo } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   ChefHat,
   CreditCard,
   Package,
+  PlusCircle,
   ShoppingBag,
   TrendingUp,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatIDR, formatJakartaDayKey, formatJakartaTime, toDate } from '../lib/format';
@@ -40,7 +43,6 @@ export const DashboardPage: React.FC = () => {
     );
     const grossProfit = Math.max(0, dailyRevenue - totalCost);
 
-    // 7-day sales chart
     const dayBuckets = new Map<string, { label: string; total: number }>();
     for (let i = 6; i >= 0; i--) {
       const d = new Date(Date.now() - i * 86400000);
@@ -65,7 +67,6 @@ export const DashboardPage: React.FC = () => {
     }));
     const maxChart = Math.max(100000, ...chartData.map((c) => c.total));
 
-    // Best-selling products
     const productSales = new Map<string, { name: string; qty: number; revenue: number }>();
     for (const o of paidOrders) {
       for (const it of o.items || []) {
@@ -114,145 +115,179 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Header Banner */}
-      <div className="rounded-2xl bg-white border border-neutral-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs text-neutral-500">
-            {activeStore?.name || 'Outlet'} · {activeStore?.code || '-'} · Zona Waktu WIB
-          </p>
-          <h2 className="mt-1 text-xl font-bold text-[#222222] tracking-tight">
-            Ringkasan Operasional Hari Ini
-          </h2>
-        </div>
-        <div className="flex items-center gap-2.5">
-          {Boolean(userProfile?.role) && (
-            <button
-              type="button"
-              onClick={() => setActivePage('pos')}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#EE4D2D] text-white text-sm font-semibold hover:bg-[#d94124] inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition"
-            >
-              <ShoppingBag className="w-4 h-4" />
-              <span>Buka Kasir</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Shift Indicator Strip */}
-      <div className="rounded-2xl bg-white border border-neutral-200 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-              activeCashSession ? 'bg-emerald-50 text-[#16A34A]' : 'bg-amber-50 text-[#F59E0B]'
-            }`}
-          >
-            <CreditCard className="w-5 h-5" />
-          </div>
+      {/* Hero Summary Card */}
+      <section className="rounded-2xl bg-white border border-neutral-200/80 p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-[#222222]">
-              {activeCashSession ? 'Shift Kasir Sedang Aktif' : 'Kasir Siap Melayani Pembeli'}
+            <p className="text-xs font-medium text-neutral-500">
+              {activeStore?.name || 'Outlet'} · {activeStore?.code || '-'} · Zona WIB
             </p>
-            <p className="text-xs text-neutral-500">
+            <h2 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#18181B] tracking-tight">
+              Halo, {userProfile?.name || 'Tim Kasir'}
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-neutral-500">
               {activeCashSession
-                ? `Kasir: ${activeCashSession.cashierName} · Kas Diharapkan: ${formatIDR(activeCashSession.expectedCash)}`
-                : 'Langsung proses transaksi di menu Kasir (shift otomatis aktif saat pembayaran pertama).'}
+                ? `Shift kasir aktif (${activeCashSession.cashierName}) · Kas tercatat ${formatIDR(activeCashSession.expectedCash)}`
+                : 'Siap melayani pembeli. Mulai transaksi di menu Kasir kapan saja.'}
             </p>
           </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            {Boolean(userProfile?.role) && (
+              <button
+                type="button"
+                onClick={() => setActivePage('pos')}
+                className="w-full sm:w-auto min-h-[46px] px-5 py-2.5 rounded-xl bg-[#EE4D2D] text-white text-sm font-bold hover:bg-[#d94124] shadow-sm shadow-[#EE4D2D]/20 inline-flex items-center justify-center gap-2 whitespace-nowrap transition active:scale-[0.98]"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>Buka Kasir Sekarang</span>
+              </button>
+            )}
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setActivePage('pos')}
-          className="text-xs font-semibold text-[#EE4D2D] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
-        >
-          <span>Kelola Shift</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
+
+        {/* 1-Tap Quick Actions */}
+        <div className="mt-5 pt-4 border-t border-neutral-100 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button
+            type="button"
+            onClick={() => setActivePage('pos')}
+            className="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-orange-50/70 hover:bg-orange-100/70 border border-orange-200/70 text-left flex items-center gap-2.5 transition active:scale-[0.98]"
+          >
+            <ShoppingBag className="w-4 h-4 text-[#EE4D2D] shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#18181B] truncate">Catat Transaksi</p>
+              <p className="text-[11px] text-neutral-500 truncate">Buka layar kasir</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActivePage('products')}
+            className="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-neutral-50 hover:bg-neutral-100 border border-neutral-200/80 text-left flex items-center gap-2.5 transition active:scale-[0.98]"
+          >
+            <UtensilsCrossed className="w-4 h-4 text-[#EE4D2D] shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#18181B] truncate">Produk &amp; Foto</p>
+              <p className="text-[11px] text-neutral-500 truncate">Tambah atau edit menu</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActivePage('inventory')}
+            className="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-neutral-50 hover:bg-neutral-100 border border-neutral-200/80 text-left flex items-center gap-2.5 transition active:scale-[0.98]"
+          >
+            <PlusCircle className="w-4 h-4 text-[#EE4D2D] shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#18181B] truncate">Kelola Stok</p>
+              <p className="text-[11px] text-neutral-500 truncate">Update bahan baku</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActivePage('reports')}
+            className="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-neutral-50 hover:bg-neutral-100 border border-neutral-200/80 text-left flex items-center gap-2.5 transition active:scale-[0.98]"
+          >
+            <BarChart3 className="w-4 h-4 text-[#EE4D2D] shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#18181B] truncate">Laporan Laba</p>
+              <p className="text-[11px] text-neutral-500 truncate">Omzet &amp; pengeluaran</p>
+            </div>
+          </button>
+        </div>
+      </section>
 
       {/* KPI Metrics Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="col-span-2 lg:col-span-1 rounded-2xl bg-white border border-neutral-200 p-4">
-          <p className="text-xs text-neutral-500">Pendapatan Hari Ini</p>
-          <p className="mt-1.5 text-xl font-bold text-[#EE4D2D] tabular-nums">
+      <section className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="col-span-2 lg:col-span-1 rounded-2xl bg-gradient-to-br from-[#EE4D2D] to-[#FF6A3D] text-white p-4 shadow-sm shadow-[#EE4D2D]/15">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-white/85">Omzet Hari Ini</p>
+            <CreditCard className="w-4 h-4 text-white/80" />
+          </div>
+          <p className="mt-2 text-2xl font-extrabold tabular-nums tracking-tight">
             {formatIDR(stats.dailyRevenue)}
           </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Omzet bruto terbayar</p>
+          <p className="mt-1 text-[11px] text-white/80">Total penjualan lunas</p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-neutral-200 p-4">
-          <p className="text-xs text-neutral-500">Total Pesanan</p>
-          <p className="mt-1.5 text-xl font-bold text-[#222222] tabular-nums">
+        <div className="rounded-2xl bg-white border border-neutral-200/80 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <p className="text-xs font-medium text-neutral-500">Total Pesanan</p>
+          <p className="mt-2 text-xl font-extrabold text-[#18181B] tabular-nums">
             {stats.totalOrders}
           </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Transaksi sukses</p>
+          <p className="mt-1 text-[11px] text-neutral-500">Struk hari ini</p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-neutral-200 p-4">
-          <p className="text-xs text-neutral-500">Produk Terjual</p>
-          <p className="mt-1.5 text-xl font-bold text-[#222222] tabular-nums">
+        <div className="rounded-2xl bg-white border border-neutral-200/80 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <p className="text-xs font-medium text-neutral-500">Produk Terjual</p>
+          <p className="mt-2 text-xl font-extrabold text-[#18181B] tabular-nums">
             {stats.productsSold}
           </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Total porsi / item</p>
+          <p className="mt-1 text-[11px] text-neutral-500">Total item / porsi</p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-neutral-200 p-4">
-          <p className="text-xs text-neutral-500">Rata-rata Transaksi</p>
-          <p className="mt-1.5 text-xl font-bold text-[#222222] tabular-nums">
+        <div className="rounded-2xl bg-white border border-neutral-200/80 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <p className="text-xs font-medium text-neutral-500">Rata-rata Struk</p>
+          <p className="mt-2 text-xl font-extrabold text-[#18181B] tabular-nums">
             {formatIDR(stats.avgTransaction)}
           </p>
-          <p className="mt-1 text-[11px] text-neutral-500">Per struk hari ini</p>
+          <p className="mt-1 text-[11px] text-neutral-500">Nilai per pembeli</p>
         </div>
 
-        <div className="col-span-2 sm:col-span-1 rounded-2xl bg-white border border-neutral-200 p-4">
-          <p className="text-xs text-neutral-500">Estimasi Laba Kotor</p>
-          <p className="mt-1.5 text-xl font-bold text-[#16A34A] tabular-nums">
+        <div className="col-span-2 sm:col-span-1 rounded-2xl bg-white border border-neutral-200/80 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <p className="text-xs font-medium text-neutral-500">Estimasi Laba Kotor</p>
+          <p className="mt-2 text-xl font-extrabold text-[#16A34A] tabular-nums">
             {formatIDR(stats.grossProfit)}
           </p>
           <p className="mt-1 text-[11px] text-neutral-500">Setelah HPP resep</p>
         </div>
-      </div>
+      </section>
 
       {/* Sales Chart & Best Sellers */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 rounded-2xl bg-white border border-neutral-200 p-5">
+        <div className="lg:col-span-2 rounded-2xl bg-white border border-neutral-200/80 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-bold text-[#222222] flex items-center gap-2">
+              <h3 className="text-sm font-bold text-[#18181B] flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-[#EE4D2D]" />
-                <span>Grafik Penjualan Harian (7 Hari)</span>
+                <span>Grafik Penjualan 7 Hari Terakhir</span>
               </h3>
               <p className="text-xs text-neutral-500 mt-0.5">Nilai transaksi lunas dalam Rupiah</p>
             </div>
             <button
               type="button"
               onClick={() => setActivePage('reports')}
-              className="text-xs font-semibold text-[#EE4D2D] hover:underline whitespace-nowrap"
+              className="text-xs font-semibold text-[#EE4D2D] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
             >
-              Detail Laporan
+              <span>Detail</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="h-48 flex items-end justify-between gap-2 pt-4 border-t border-neutral-100">
+          <div className="h-52 flex items-end justify-between gap-2.5 pt-4 border-t border-neutral-100">
             {stats.chartData.map((bar) => {
-              const heightPct = Math.max(6, Math.round((bar.total / stats.maxChart) * 100));
+              const heightPct = Math.max(8, Math.round((bar.total / stats.maxChart) * 100));
               const isToday = bar.key === todayKey;
               return (
                 <div key={bar.key} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                  <span className="text-[10px] font-medium text-neutral-500 tabular-nums hidden sm:block">
+                  <span className="text-[10px] font-semibold text-neutral-500 tabular-nums hidden sm:block">
                     {bar.total > 0 ? `${Math.round(bar.total / 1000)}rb` : '0'}
                   </span>
-                  <div className="w-full max-w-[36px] flex-1 flex items-end">
+                  <div className="w-full max-w-[40px] flex-1 flex items-end rounded-t-xl bg-neutral-100/70 overflow-hidden">
                     <div
                       style={{ height: `${heightPct}%` }}
                       title={`${bar.label}: ${formatIDR(bar.total)}`}
-                      className={`w-full rounded-t-lg transition-all ${
-                        isToday ? 'bg-[#EE4D2D]' : 'bg-[#FF7337]/35 hover:bg-[#FF7337]/60'
+                      className={`w-full rounded-t-xl transition-all duration-200 ${
+                        isToday
+                          ? 'bg-gradient-to-t from-[#EE4D2D] to-[#FF7337]'
+                          : 'bg-[#FF7337]/40 hover:bg-[#FF7337]/70'
                       }`}
                     />
                   </div>
                   <span
                     className={`text-[11px] ${
-                      isToday ? 'font-bold text-[#EE4D2D]' : 'text-neutral-500'
+                      isToday ? 'font-bold text-[#EE4D2D]' : 'font-medium text-neutral-500'
                     }`}
                   >
                     {bar.label}
@@ -263,23 +298,50 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white border border-neutral-200 p-5">
-          <h3 className="text-sm font-bold text-[#222222] mb-3">Produk Terlaris</h3>
+        <div className="rounded-2xl bg-white border border-neutral-200/80 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-bold text-[#18181B]">Produk Terlaris</h3>
+            <button
+              type="button"
+              onClick={() => setActivePage('products')}
+              className="text-xs font-semibold text-[#EE4D2D] hover:underline"
+            >
+              Lihat Menu
+            </button>
+          </div>
           {stats.bestSellers.length === 0 ? (
-            <p className="text-xs text-neutral-500 py-8 text-center">
-              Belum ada penjualan tercatat pada outlet ini.
-            </p>
+            <div className="py-8 text-center space-y-2.5">
+              <p className="text-xs text-neutral-500">
+                Belum ada penjualan tercatat pada outlet ini.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActivePage('pos')}
+                className="min-h-[38px] px-4 rounded-xl bg-orange-50 text-[#EE4D2D] text-xs font-semibold hover:bg-orange-100 transition"
+              >
+                Mulai Transaksi Pertama
+              </button>
+            </div>
           ) : (
             <div className="divide-y divide-neutral-100">
               {stats.bestSellers.map((item, idx) => (
-                <div key={item.name} className="py-2.5 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#222222] truncate">
-                      {idx + 1}. {item.name}
-                    </p>
-                    <p className="text-xs text-neutral-500 tabular-nums">{item.qty} terjual</p>
+                <div key={item.name} className="py-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${
+                        idx === 0
+                          ? 'bg-[#EE4D2D] text-white'
+                          : 'bg-neutral-100 text-neutral-600'
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#18181B] truncate">{item.name}</p>
+                      <p className="text-xs text-neutral-500 tabular-nums">{item.qty} terjual</p>
+                    </div>
                   </div>
-                  <span className="text-xs font-semibold text-[#222222] tabular-nums shrink-0">
+                  <span className="text-xs font-bold text-[#18181B] tabular-nums shrink-0">
                     {formatIDR(item.revenue)}
                   </span>
                 </div>
@@ -291,11 +353,11 @@ export const DashboardPage: React.FC = () => {
 
       {/* Pending Kitchen & Low Stock Alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-2xl bg-white border border-neutral-200 p-5">
+        <div className="rounded-2xl bg-white border border-neutral-200/80 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-bold text-[#222222] flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[#18181B] flex items-center gap-2">
               <ChefHat className="w-4 h-4 text-[#EE4D2D]" />
-              <span>Pesanan Dapur Aktif ({pendingKitchen.length})</span>
+              <span>Antrean Dapur ({pendingKitchen.length})</span>
             </h3>
             <button
               type="button"
@@ -307,7 +369,7 @@ export const DashboardPage: React.FC = () => {
           </div>
           {pendingKitchen.length === 0 ? (
             <p className="text-xs text-neutral-500 py-6 text-center">
-              Semua pesanan dapur sudah selesai disajikan.
+              Semua pesanan sudah selesai disiapkan.
             </p>
           ) : (
             <div className="divide-y divide-neutral-100">
@@ -319,7 +381,7 @@ export const DashboardPage: React.FC = () => {
                 return (
                   <div key={ord.id} className="py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#222222] truncate">
+                      <p className="text-sm font-semibold text-[#18181B] truncate">
                         {ord.orderNumber} · {ord.customerName || ord.tableNumber || 'Tamu'}
                       </p>
                       <p className="text-xs text-neutral-500">
@@ -327,7 +389,7 @@ export const DashboardPage: React.FC = () => {
                       </p>
                     </div>
                     <span
-                      className={`text-xs font-semibold shrink-0 ${
+                      className={`text-xs font-bold shrink-0 ${
                         ord.kitchenStatus === 'PENDING' ? 'text-[#F59E0B]' : 'text-[#EE4D2D]'
                       }`}
                     >
@@ -340,11 +402,11 @@ export const DashboardPage: React.FC = () => {
           )}
         </div>
 
-        <div className="rounded-2xl bg-white border border-neutral-200 p-5">
+        <div className="rounded-2xl bg-white border border-neutral-200/80 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-bold text-[#222222] flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[#18181B] flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-[#F59E0B]" />
-              <span>Peringatan Stok Bahan Menipis ({lowStockItems.length})</span>
+              <span>Stok Bahan Menipis ({lowStockItems.length})</span>
             </h3>
             <button
               type="button"
@@ -357,18 +419,18 @@ export const DashboardPage: React.FC = () => {
           {lowStockItems.length === 0 ? (
             <div className="py-6 text-center text-xs text-neutral-500 flex flex-col items-center gap-1.5">
               <Package className="w-5 h-5 text-[#16A34A]" />
-              <span>Semua stok bahan baku masih di atas batas minimum.</span>
+              <span>Semua stok bahan baku masih aman.</span>
             </div>
           ) : (
             <div className="divide-y divide-neutral-100">
               {lowStockItems.map((inv) => (
                 <div key={inv.id} className="py-2.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#222222] truncate">
+                    <p className="text-sm font-medium text-[#18181B] truncate">
                       {inv.ingredientName}
                     </p>
                     <p className="text-xs text-neutral-500 tabular-nums">
-                      Batas minimum: {inv.minStock.toLocaleString('id-ID')} {inv.baseUnit}
+                      Minimum: {inv.minStock.toLocaleString('id-ID')} {inv.baseUnit}
                     </p>
                   </div>
                   <span className="text-xs font-bold text-[#DC2626] tabular-nums shrink-0">

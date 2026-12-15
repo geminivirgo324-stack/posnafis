@@ -166,19 +166,21 @@ export const LoginPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F5F5] flex flex-col justify-center py-8 px-4">
+    <div className="min-h-screen bg-gradient-to-b from-orange-50/60 via-[#F7F7F8] to-[#F7F7F8] flex flex-col justify-center py-8 px-4">
       <div className="mx-auto w-full max-w-md">
         <div className="text-center mb-6">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-[#EE4D2D] text-white flex items-center justify-center shadow-sm">
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-[#EE4D2D] to-[#FF7337] text-white flex items-center justify-center shadow-md shadow-[#EE4D2D]/25">
             <Store className="w-7 h-7" />
           </div>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#222222]">RetailHub POS</h1>
-          <p className="mt-1 text-sm text-neutral-600">
-            Sistem Kasir, Resep &amp; Stok F&amp;B Multi-Outlet
+          <h1 className="mt-3.5 text-2xl font-extrabold tracking-tight text-[#18181B]">
+            RetailHub POS
+          </h1>
+          <p className="mt-1 text-sm text-neutral-500">
+            Kasir Praktis, Resep &amp; Stok untuk UMKM Kuliner
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-neutral-200 p-6 shadow-sm">
+        <div className="rounded-3xl bg-white border border-neutral-200/80 p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
           <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-neutral-100 mb-5">
             <button
               type="button"

@@ -102,9 +102,14 @@ export const OrdersPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-white border border-neutral-200 p-4 space-y-3">
+      <div className="rounded-2xl bg-white border border-neutral-200/80 p-4 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-[#222222]">Daftar Pesanan</h2>
+          <div>
+            <h2 className="text-base font-bold text-[#18181B]">Daftar Pesanan</h2>
+            <p className="text-xs text-neutral-500 mt-0.5">
+              Ketuk transaksi untuk melihat rincian struk atau membatalkan order.
+            </p>
+          </div>
           <div className="relative sm:w-72">
             <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -112,7 +117,7 @@ export const OrdersPage: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nomor order, meja, tamu..."
-              className="w-full min-h-[40px] rounded-xl bg-neutral-100 pl-9 pr-3 text-xs focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#EE4D2D]/25"
+              className="w-full min-h-[42px] rounded-xl bg-neutral-100/80 pl-9 pr-3 text-xs focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#EE4D2D]/25 transition"
             />
           </div>
         </div>
@@ -123,9 +128,9 @@ export const OrdersPage: React.FC = () => {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition ${
+              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition ${
                 statusFilter === st
-                  ? 'bg-[#EE4D2D] text-white'
+                  ? 'bg-[#EE4D2D] text-white shadow-sm shadow-[#EE4D2D]/20'
                   : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
               }`}
             >
@@ -136,8 +141,11 @@ export const OrdersPage: React.FC = () => {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-white border border-neutral-200 p-10 text-center text-sm text-neutral-500">
-          Belum ada pesanan pada filter ini.
+        <div className="rounded-2xl bg-white border border-neutral-200/80 p-10 text-center space-y-1.5">
+          <p className="text-sm font-semibold text-[#18181B]">Belum ada pesanan</p>
+          <p className="text-xs text-neutral-500">
+            Transaksi yang dicatat melalui kasir akan muncul di daftar ini.
+          </p>
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -149,21 +157,21 @@ export const OrdersPage: React.FC = () => {
                 setErrorMsg('');
                 setSelectedOrder(ord);
               }}
-              className="w-full text-left rounded-2xl bg-white border border-neutral-200 p-4 hover:border-[#EE4D2D]/50 transition flex items-center justify-between gap-3"
+              className="w-full text-left rounded-2xl bg-white border border-neutral-200/80 p-4 hover:border-[#EE4D2D]/50 hover:shadow-sm active:scale-[0.995] transition flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
             >
               <div className="min-w-0">
-                <p className="text-sm font-bold text-[#222222] font-mono-num">
+                <p className="text-sm font-bold text-[#18181B] font-mono-num">
                   {ord.orderNumber}{' '}
                   <span className="font-sans font-normal text-neutral-500">
                     · {ord.orderType} · {ord.customerName || ord.tableNumber || 'Tamu'}
                   </span>
                 </p>
-                <p className="text-xs text-neutral-500 mt-0.5">
+                <p className="text-xs text-neutral-500 mt-1">
                   {ord.items.length} item · Kasir: {ord.cashierName} · {formatJakartaDateTime(ord.createdAt)}
                 </p>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-sm font-bold text-[#EE4D2D] tabular-nums">
+                <p className="text-sm font-extrabold text-[#EE4D2D] tabular-nums">
                   {formatIDR(ord.grandTotal)}
                 </p>
                 <p

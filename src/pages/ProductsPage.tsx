@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Save,
   Scale,
+  Search,
   Sparkles,
   Tag,
   Trash2,
@@ -79,6 +80,8 @@ export const ProductsPage: React.FC = () => {
 
   const [tab, setTab] = useState<MasterTab>('products');
   const [saving, setSaving] = useState(false);
+  const [productSearch, setProductSearch] = useState('');
+  const [productCatFilter, setProductCatFilter] = useState('ALL');
 
   // Category Form
   const [catName, setCatName] = useState('');
@@ -131,6 +134,19 @@ export const ProductsPage: React.FC = () => {
 
   const canEdit = Boolean(userProfile?.role);
   const hasJemberSnacks = products.some((p) => p.sku.startsWith('USS-'));
+
+  const filteredProductsList = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    return products.filter((p) => {
+      if (productCatFilter !== 'ALL' && p.categoryId !== productCatFilter) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        p.categoryName.toLowerCase().includes(q)
+      );
+    });
+  }, [products, productSearch, productCatFilter]);
 
   const handleImportJemberSnacks = async () => {
     if (!userProfile || !activeStore) return;
@@ -653,13 +669,13 @@ export const ProductsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-white border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-2xl bg-white border border-neutral-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
         <div>
-          <h2 className="text-base font-bold text-[#222222]">
+          <h2 className="text-base font-bold text-[#18181B]">
             Katalog Produk, Bahan Baku &amp; Resep BOM
           </h2>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Kelola menu jual, varian, modifier, konversi satuan bahan, dan HPP resep versi terbaru.
+            Kelola menu jual, foto produk, varian, bahan baku, dan perhitungan HPP resep.
           </p>
         </div>
 
@@ -679,7 +695,7 @@ export const ProductsPage: React.FC = () => {
                 type="button"
                 onClick={() => setTab(t.id)}
                 className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition ${
-                  tab === t.id ? 'bg-white text-[#EE4D2D] shadow-sm' : 'text-neutral-600'
+                  tab === t.id ? 'bg-white text-[#EE4D2D] shadow-sm' : 'text-neutral-600 hover:text-[#18181B]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -692,46 +708,108 @@ export const ProductsPage: React.FC = () => {
 
       {/* TAB 1: PRODUCTS */}
       {tab === 'products' && (
-        <div className="space-y-3">
-          {canEdit && (
-            <div className="flex flex-wrap justify-end gap-2">
-              {!hasJemberSnacks && (
+        <div className="space-y-3.5">
+          <div className="rounded-2xl bg-white border border-neutral-200/80 p-3.5 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  placeholder="Cari nama produk, SKU, atau kategori..."
+                  className="w-full min-h-[42px] rounded-xl bg-neutral-100/80 pl-10 pr-8 text-xs sm:text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#EE4D2D]/25 transition"
+                />
+                {productSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setProductSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-neutral-400 hover:text-neutral-700"
+                    aria-label="Hapus pencarian"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              {canEdit && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {!hasJemberSnacks && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleImportJemberSnacks()}
+                      className="min-h-[42px] px-4 rounded-xl bg-orange-50 border border-orange-200 text-[#EE4D2D] text-xs font-semibold hover:bg-orange-100 inline-flex items-center gap-1.5 disabled:opacity-50 transition"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>{saving ? 'Menambahkan...' : 'Menu Usus & Gen Z'}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={openNewProductModal}
+                    disabled={categories.length === 0}
+                    className="min-h-[42px] px-4 rounded-xl bg-[#EE4D2D] text-white text-xs font-bold hover:bg-[#d94124] shadow-sm shadow-[#EE4D2D]/20 inline-flex items-center gap-1.5 disabled:opacity-50 transition active:scale-[0.98]"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Tambah Produk</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {categories.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 <button
                   type="button"
-                  disabled={saving}
-                  onClick={() => void handleImportJemberSnacks()}
-                  className="min-h-[42px] px-4 rounded-xl bg-orange-50 border border-orange-200 text-[#EE4D2D] text-xs font-semibold hover:bg-orange-100 inline-flex items-center gap-1.5 disabled:opacity-50"
+                  onClick={() => setProductCatFilter('ALL')}
+                  className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition ${
+                    productCatFilter === 'ALL'
+                      ? 'bg-[#EE4D2D] text-white'
+                      : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                  }`}
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>{saving ? 'Menambahkan...' : 'Tambah Menu Usus & Jajanan Gen Z'}</span>
+                  Semua ({products.length})
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={openNewProductModal}
-                disabled={categories.length === 0}
-                className="min-h-[42px] px-4 rounded-xl bg-[#EE4D2D] text-white text-xs font-semibold hover:bg-[#d94124] inline-flex items-center gap-1.5 disabled:opacity-50"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Tambah Produk</span>
-              </button>
-            </div>
-          )}
+                {categories.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setProductCatFilter(c.id)}
+                    className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition ${
+                      productCatFilter === c.id
+                        ? 'bg-[#EE4D2D] text-white'
+                        : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
-          {products.length === 0 ? (
-            <div className="rounded-2xl bg-white border border-neutral-200 p-10 text-center text-sm text-neutral-500">
-              Belum ada produk. Buat kategori terlebih dahulu lalu tambahkan menu F&amp;B Anda.
+          {filteredProductsList.length === 0 ? (
+            <div className="rounded-2xl bg-white border border-neutral-200/80 p-10 text-center space-y-2.5">
+              <p className="text-sm font-semibold text-[#18181B]">
+                {products.length === 0 ? 'Belum ada produk terdaftar' : 'Produk tidak ditemukan'}
+              </p>
+              <p className="text-xs text-neutral-500">
+                {products.length === 0
+                  ? 'Buat kategori terlebih dahulu lalu tambahkan menu F&B Anda.'
+                  : 'Coba kata kunci atau filter kategori lain.'}
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {products.map((p) => {
+              {filteredProductsList.map((p) => {
                 const margin = p.price - (p.recipeCost || 0);
                 return (
                   <div
                     key={p.id}
-                    className="rounded-2xl bg-white border border-neutral-200 p-3.5 flex gap-3 items-start"
+                    className="rounded-2xl bg-white border border-neutral-200/80 p-3.5 flex gap-3.5 items-start hover:border-[#EE4D2D]/40 transition shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
                   >
-                    <div className="w-20 h-20 rounded-xl overflow-hidden bg-neutral-100 shrink-0">
+                    <div className="w-22 h-22 rounded-xl overflow-hidden bg-neutral-100 shrink-0 border border-neutral-100">
                       <ProductArtwork
                         src={p.imageUrl}
                         alt={p.name}
@@ -742,20 +820,25 @@ export const ProductsPage: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <p className="text-[11px] text-neutral-500 truncate">
                         {p.categoryName} · {p.sku}
+                        {p.status !== 'ACTIVE' && (
+                          <span className="text-[#DC2626] font-semibold">
+                            {' '}· {p.status === 'OUT_OF_STOCK' ? 'Habis' : 'Arsip'}
+                          </span>
+                        )}
                       </p>
-                      <h3 className="text-sm font-bold text-[#222222] truncate">{p.name}</h3>
-                      <p className="text-sm font-bold text-[#EE4D2D] tabular-nums mt-0.5">
+                      <h3 className="text-sm font-bold text-[#18181B] truncate mt-0.5">{p.name}</h3>
+                      <p className="text-sm font-extrabold text-[#EE4D2D] tabular-nums mt-0.5">
                         {formatIDR(p.price)}
                       </p>
                       <p className="text-[11px] text-neutral-500 tabular-nums mt-0.5">
-                        HPP Resep: {formatIDR(p.recipeCost || 0)} · Laba: {formatIDR(margin)}
+                        HPP: {formatIDR(p.recipeCost || 0)} · Laba: {formatIDR(margin)}
                       </p>
-                      <div className="mt-2 flex items-center gap-3">
+                      <div className="mt-2.5 flex items-center gap-2">
                         {canEdit && (
                           <button
                             type="button"
                             onClick={() => openEditProductModal(p)}
-                            className="text-xs font-semibold text-[#EE4D2D] hover:underline"
+                            className="min-h-[34px] px-3 rounded-lg bg-orange-50 text-xs font-semibold text-[#EE4D2D] hover:bg-orange-100 transition"
                           >
                             Edit Menu
                           </button>
@@ -766,7 +849,7 @@ export const ProductsPage: React.FC = () => {
                             setTab('recipes');
                             selectProductForRecipe(p.id);
                           }}
-                          className="text-xs font-medium text-neutral-600 hover:text-[#222222]"
+                          className="min-h-[34px] px-3 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition"
                         >
                           Atur Resep
                         </button>

@@ -4,19 +4,38 @@
   :root {
     --color-primary: #EE4D2D;
     --color-secondary: #FF7337;
-    --color-bg: #F5F5F5;
+    --color-bg: #F7F7F8;
     --color-surface: #FFFFFF;
-    --color-text: #222222;
+    --color-text: #18181B;
     --color-success: #16A34A;
     --color-warning: #F59E0B;
     --color-danger: #DC2626;
   }
 
-  html, body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #F5F5F5;
-    color: #222222;
+  html,
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #F7F7F8;
+    color: #18181B;
     -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  button,
+  [role="button"],
+  a,
+  select,
+  input,
+  textarea {
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgba(238, 77, 45, 0.4);
+    outline-offset: 2px;
   }
 }
 
@@ -39,4 +58,15 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
