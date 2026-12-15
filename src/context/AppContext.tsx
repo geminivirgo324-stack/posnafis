@@ -450,50 +450,75 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }) => {
       const u = auth.currentUser;
       if (!u || !u.emailVerified) throw new Error('Pengguna harus login dan terverifikasi.');
-      const newOrgId = makeId('org');
-      const newStoreId = makeId('str');
-      const cleanCode =
-        params.storeCode
-          .toUpperCase()
-          .replace(/[^A-Z0-9-]/g, '')
-          .slice(0, 20) || 'OUTLET-01';
-
-      const batch = writeBatch(db);
-      batch.set(doc(db, 'organizations', newOrgId), {
-        name: params.orgName.trim().slice(0, 120),
-        ownerUid: u.uid,
-        currency: 'IDR',
-        timezone: 'Asia/Jakarta',
-        plan: 'PRO',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      batch.set(doc(db, 'stores', newStoreId), {
-        organizationId: newOrgId,
-        name: params.storeName.trim().slice(0, 120),
-        code: cleanCode,
-        address: '',
-        phone: '',
-        taxRatePercent: 10,
-        serviceChargePercent: 5,
-        status: 'ACTIVE',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      batch.set(doc(db, 'users', u.uid), {
-        uid: u.uid,
-        organizationId: newOrgId,
-        activeStoreId: newStoreId,
-        assignedStoreIds: [newStoreId],
-        name: params.ownerName.trim().slice(0, 100) || u.displayName || 'Pemilik',
-        email: u.email || '',
-        role: 'OWNER',
-        status: 'ACTIVE',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
 
       try {
+        const existingUserSnap = await getDoc(doc(db, 'users', u.uid));
+        if (existingUserSnap.exists()) {
+          const existingProfile = existingUserSnap.data() as UserProfile;
+          if (params.seedSample && existingProfile.organizationId && existingProfile.activeStoreId) {
+            const existingProds = await getDocs(
+              query(
+                collection(db, 'products'),
+                where('organizationId', '==', existingProfile.organizationId),
+                where('storeId', '==', existingProfile.activeStoreId),
+                limit(1)
+              )
+            );
+            if (existingProds.empty) {
+              await seedStoreWithSampleMenu(
+                db,
+                existingProfile.organizationId,
+                existingProfile.activeStoreId
+              );
+            }
+          }
+          await refreshProfileAndStores();
+          return;
+        }
+
+        const newOrgId = makeId('org');
+        const newStoreId = makeId('str');
+        const cleanCode =
+          params.storeCode
+            .toUpperCase()
+            .replace(/[^A-Z0-9-]/g, '')
+            .slice(0, 20) || 'OUTLET-01';
+
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'organizations', newOrgId), {
+          name: params.orgName.trim().slice(0, 120),
+          ownerUid: u.uid,
+          currency: 'IDR',
+          timezone: 'Asia/Jakarta',
+          plan: 'PRO',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        batch.set(doc(db, 'stores', newStoreId), {
+          organizationId: newOrgId,
+          name: params.storeName.trim().slice(0, 120),
+          code: cleanCode,
+          address: '',
+          phone: '',
+          taxRatePercent: 10,
+          serviceChargePercent: 5,
+          status: 'ACTIVE',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        batch.set(doc(db, 'users', u.uid), {
+          uid: u.uid,
+          organizationId: newOrgId,
+          activeStoreId: newStoreId,
+          assignedStoreIds: [newStoreId],
+          name: params.ownerName.trim().slice(0, 100) || u.displayName || 'Pemilik',
+          email: u.email || '',
+          role: 'OWNER',
+          status: 'ACTIVE',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+
         await batch.commit();
         if (params.seedSample) {
           await seedStoreWithSampleMenu(db, newOrgId, newStoreId);

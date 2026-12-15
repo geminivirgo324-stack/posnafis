@@ -621,116 +621,124 @@ export async function seedStoreWithSampleMenu(
   storeId: string
 ) {
   const data = buildSampleDataset(organizationId, storeId);
-  const batch = writeBatch(db);
   const ts = { createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
 
-  for (const cat of data.categories) {
-    batch.set(doc(db, 'categories', cat.id), {
-      organizationId: cat.organizationId,
-      storeId: cat.storeId,
-      name: cat.name,
-      sortOrder: cat.sortOrder,
-      status: cat.status,
-      ...ts,
-    });
-  }
-  for (const sup of data.suppliers) {
-    batch.set(doc(db, 'suppliers', sup.id), {
-      organizationId: sup.organizationId,
-      storeId: sup.storeId,
-      name: sup.name,
-      contactPerson: sup.contactPerson || '',
-      phone: sup.phone || '',
-      status: sup.status,
-      ...ts,
-    });
-  }
-  for (const ing of data.ingredients) {
-    batch.set(doc(db, 'ingredients', ing.id), {
-      organizationId: ing.organizationId,
-      storeId: ing.storeId,
-      sku: ing.sku,
-      name: ing.name,
-      baseUnit: ing.baseUnit,
-      purchaseUnit: ing.purchaseUnit,
-      conversionFactor: ing.conversionFactor,
-      currentCost: ing.currentCost,
-      minStock: ing.minStock,
-      supplierId: ing.supplierId || '',
-      supplierName: ing.supplierName || '',
-      status: ing.status,
-      ...ts,
-    });
-  }
-  for (const inv of data.inventory) {
-    batch.set(doc(db, 'inventory', inv.id), {
-      organizationId: inv.organizationId,
-      storeId: inv.storeId,
-      ingredientId: inv.ingredientId,
-      ingredientName: inv.ingredientName,
-      baseUnit: inv.baseUnit,
-      currentStock: inv.currentStock,
-      minStock: inv.minStock,
-      ...ts,
-    });
-  }
-  for (const prd of data.products) {
-    batch.set(doc(db, 'products', prd.id), {
-      organizationId: prd.organizationId,
-      storeId: prd.storeId,
-      sku: prd.sku,
-      barcode: prd.barcode || '',
-      name: prd.name,
-      description: prd.description || '',
-      categoryId: prd.categoryId,
-      categoryName: prd.categoryName,
-      imageUrl: prd.imageUrl || '',
-      price: prd.price,
-      recipeCost: prd.recipeCost || 0,
-      status: prd.status,
-      variants: prd.variants,
-      modifierGroups: prd.modifierGroups,
-      ...ts,
-    });
-  }
-  for (const rcp of data.recipes) {
-    batch.set(doc(db, 'recipes', rcp.id), {
-      organizationId: rcp.organizationId,
-      storeId: rcp.storeId,
-      productId: rcp.productId,
-      version: rcp.version,
-      items: rcp.items,
-      totalCost: rcp.totalCost,
-      isActive: rcp.isActive,
-      ...ts,
-    });
-  }
-  for (const tbl of data.tables) {
-    batch.set(doc(db, 'tables', tbl.id), {
-      organizationId: tbl.organizationId,
-      storeId: tbl.storeId,
-      number: tbl.number,
-      area: tbl.area || '',
-      capacity: tbl.capacity,
-      status: tbl.status,
-      currentOrderId: '',
-      ...ts,
-    });
-  }
-  for (const cst of data.customers) {
-    batch.set(doc(db, 'customers', cst.id), {
-      organizationId: cst.organizationId,
-      storeId: cst.storeId,
-      name: cst.name,
-      phone: cst.phone || '',
-      address: cst.address || '',
-      points: cst.points,
-      ...ts,
-    });
-  }
-
   try {
-    await batch.commit();
+    // Batch 1: Categories, suppliers, ingredients, inventory, tables, customers
+    const batch1 = writeBatch(db);
+    for (const cat of data.categories) {
+      batch1.set(doc(db, 'categories', cat.id), {
+        organizationId: cat.organizationId,
+        storeId: cat.storeId,
+        name: cat.name,
+        sortOrder: cat.sortOrder,
+        status: cat.status,
+        ...ts,
+      });
+    }
+    for (const sup of data.suppliers) {
+      batch1.set(doc(db, 'suppliers', sup.id), {
+        organizationId: sup.organizationId,
+        storeId: sup.storeId,
+        name: sup.name,
+        contactPerson: sup.contactPerson || '',
+        phone: sup.phone || '',
+        status: sup.status,
+        ...ts,
+      });
+    }
+    for (const ing of data.ingredients) {
+      batch1.set(doc(db, 'ingredients', ing.id), {
+        organizationId: ing.organizationId,
+        storeId: ing.storeId,
+        sku: ing.sku,
+        name: ing.name,
+        baseUnit: ing.baseUnit,
+        purchaseUnit: ing.purchaseUnit,
+        conversionFactor: ing.conversionFactor,
+        currentCost: ing.currentCost,
+        minStock: ing.minStock,
+        supplierId: ing.supplierId || '',
+        supplierName: ing.supplierName || '',
+        status: ing.status,
+        ...ts,
+      });
+    }
+    for (const inv of data.inventory) {
+      batch1.set(doc(db, 'inventory', inv.id), {
+        organizationId: inv.organizationId,
+        storeId: inv.storeId,
+        ingredientId: inv.ingredientId,
+        ingredientName: inv.ingredientName,
+        baseUnit: inv.baseUnit,
+        currentStock: inv.currentStock,
+        minStock: inv.minStock,
+        ...ts,
+      });
+    }
+    for (const tbl of data.tables) {
+      batch1.set(doc(db, 'tables', tbl.id), {
+        organizationId: tbl.organizationId,
+        storeId: tbl.storeId,
+        number: tbl.number,
+        area: tbl.area || '',
+        capacity: tbl.capacity,
+        status: tbl.status,
+        currentOrderId: '',
+        ...ts,
+      });
+    }
+    for (const cst of data.customers) {
+      batch1.set(doc(db, 'customers', cst.id), {
+        organizationId: cst.organizationId,
+        storeId: cst.storeId,
+        name: cst.name,
+        phone: cst.phone || '',
+        address: cst.address || '',
+        points: cst.points,
+        ...ts,
+      });
+    }
+    await batch1.commit();
+
+    // Batch 2: Products (depends on committed categories)
+    const batch2 = writeBatch(db);
+    for (const prd of data.products) {
+      batch2.set(doc(db, 'products', prd.id), {
+        organizationId: prd.organizationId,
+        storeId: prd.storeId,
+        sku: prd.sku,
+        barcode: prd.barcode || '',
+        name: prd.name,
+        description: prd.description || '',
+        categoryId: prd.categoryId,
+        categoryName: prd.categoryName,
+        imageUrl: prd.imageUrl || '',
+        price: prd.price,
+        recipeCost: prd.recipeCost || 0,
+        status: prd.status,
+        variants: prd.variants,
+        modifierGroups: prd.modifierGroups,
+        ...ts,
+      });
+    }
+    await batch2.commit();
+
+    // Batch 3: Recipes (depends on committed products)
+    const batch3 = writeBatch(db);
+    for (const rcp of data.recipes) {
+      batch3.set(doc(db, 'recipes', rcp.id), {
+        organizationId: rcp.organizationId,
+        storeId: rcp.storeId,
+        productId: rcp.productId,
+        version: rcp.version,
+        items: rcp.items,
+        totalCost: rcp.totalCost,
+        isActive: rcp.isActive,
+        ...ts,
+      });
+    }
+    await batch3.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'seed_sample_store');
   }

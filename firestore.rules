@@ -475,7 +475,7 @@ service cloud.firestore {
         && isValidId(productId)
         && isValidProduct(incoming())
         && hasValidTimestampsCreate(incoming())
-        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId))
+        && (exists(/databases/$(database)/documents/categories/$(incoming().categoryId)) || existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId)))
         && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR']);
       allow update: if isSignedIn()
         && isValidId(productId)
@@ -514,7 +514,7 @@ service cloud.firestore {
         && isValidId(recipeId)
         && isValidRecipe(incoming())
         && hasValidTimestampsCreate(incoming())
-        && exists(/databases/$(database)/documents/products/$(incoming().productId))
+        && (exists(/databases/$(database)/documents/products/$(incoming().productId)) || existsAfter(/databases/$(database)/documents/products/$(incoming().productId)))
         && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR']);
       allow update: if isSignedIn()
         && isValidId(recipeId)
