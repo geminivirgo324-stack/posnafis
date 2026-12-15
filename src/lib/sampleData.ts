@@ -1,4 +1,4 @@
-import { doc, Firestore, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { collection, doc, Firestore, getDocs, limit, query, serverTimestamp, where, writeBatch } from 'firebase/firestore';
 import {
   CashSession,
   Category,
@@ -22,6 +22,11 @@ export const GENERATED_MENU_IMAGES = {
   chickenRicebowl: '/src/assets/images/menu_chicken_ricebowl_1797314818270.jpg',
   croissant: '/src/assets/images/menu_croissant_butter_1797314818974.jpg',
   chocolateLava: '/src/assets/images/menu_chocolate_lava_1797314820031.jpg',
+  ususKrispi: '/src/assets/images/menu_usus_krispi_1797327282513.jpg',
+  ususPedas: '/src/assets/images/menu_usus_pedas_1797327283031.jpg',
+  cirengIsi: '/src/assets/images/menu_cireng_isi_1797327281986.jpg',
+  miLidi: '/src/assets/images/menu_mi_lidi_1797327282849.jpg',
+  basrengPedas: '/src/assets/images/menu_basreng_pedas_1797327283637.jpg',
 };
 
 export const DEMO_STORE: Store = {
@@ -31,8 +36,8 @@ export const DEMO_STORE: Store = {
   code: 'KMG-01',
   address: 'Jl. Kemang Raya No. 48, Jakarta Selatan',
   phone: '021-7182930',
-  taxRatePercent: 10,
-  serviceChargePercent: 5,
+  taxRatePercent: 0,
+  serviceChargePercent: 0,
   status: 'ACTIVE',
 };
 
@@ -486,7 +491,473 @@ export function buildSampleDataset(organizationId: string, storeId: string) {
     { id: `${storeId}_cst_02`, organizationId, storeId, name: 'Rizky Pratama', phone: '0811-7765-4432', address: 'Apartemen Kemang Village', points: 85 },
   ];
 
-  return { categories, suppliers, ingredients, inventory, products, recipes, tables, customers };
+  const jemberUmkm = buildJemberUmkmDataset(organizationId, storeId);
+
+  return {
+    categories: [...categories, ...jemberUmkm.categories],
+    suppliers,
+    ingredients: [...ingredients, ...jemberUmkm.ingredients],
+    inventory: [...inventory, ...jemberUmkm.inventory],
+    products: [...products, ...jemberUmkm.products],
+    recipes: [...recipes, ...jemberUmkm.recipes],
+    tables,
+    customers,
+  };
+}
+
+export function buildJemberUmkmDataset(organizationId: string, storeId: string) {
+  const categories: Category[] = [
+    { id: `${storeId}_cat_usus`, organizationId, storeId, name: 'Olahan Usus', sortOrder: 7, status: 'ACTIVE' },
+    { id: `${storeId}_cat_genz`, organizationId, storeId, name: 'Jajanan Gen Z', sortOrder: 8, status: 'ACTIVE' },
+  ];
+
+  const ingredients: Ingredient[] = [
+    {
+      id: `${storeId}_ing_usus`,
+      organizationId,
+      storeId,
+      sku: 'ING-USS-01',
+      name: 'Usus Ayam Bersih Siap Goreng',
+      baseUnit: 'g',
+      purchaseUnit: 'kg',
+      conversionFactor: 1000,
+      currentCost: 24000,
+      minStock: 1000,
+      status: 'ACTIVE',
+    },
+    {
+      id: `${storeId}_ing_bumbu_pedas`,
+      organizationId,
+      storeId,
+      sku: 'ING-BMB-01',
+      name: 'Bumbu Pedas Daun Jeruk & Chili Oil',
+      baseUnit: 'g',
+      purchaseUnit: 'kg',
+      conversionFactor: 1000,
+      currentCost: 65000,
+      minStock: 400,
+      status: 'ACTIVE',
+    },
+    {
+      id: `${storeId}_ing_cireng`,
+      organizationId,
+      storeId,
+      sku: 'ING-CRG-01',
+      name: 'Cireng Frozen & Ayam Suwir Pedas',
+      baseUnit: 'pcs',
+      purchaseUnit: 'box',
+      conversionFactor: 50,
+      currentCost: 45000,
+      minStock: 30,
+      status: 'ACTIVE',
+    },
+    {
+      id: `${storeId}_ing_milidi`,
+      organizationId,
+      storeId,
+      sku: 'ING-MLD-01',
+      name: 'Mi Lidi Mentah Siap Goreng',
+      baseUnit: 'g',
+      purchaseUnit: 'kg',
+      conversionFactor: 1000,
+      currentCost: 18000,
+      minStock: 800,
+      status: 'ACTIVE',
+    },
+    {
+      id: `${storeId}_ing_basreng`,
+      organizationId,
+      storeId,
+      sku: 'ING-BSR-01',
+      name: 'Basreng Iris Mentah',
+      baseUnit: 'g',
+      purchaseUnit: 'kg',
+      conversionFactor: 1000,
+      currentCost: 28000,
+      minStock: 800,
+      status: 'ACTIVE',
+    },
+    {
+      id: `${storeId}_ing_makaroni`,
+      organizationId,
+      storeId,
+      sku: 'ING-MKR-01',
+      name: 'Makaroni Bantet Mentah',
+      baseUnit: 'g',
+      purchaseUnit: 'kg',
+      conversionFactor: 1000,
+      currentCost: 17000,
+      minStock: 800,
+      status: 'ACTIVE',
+    },
+    {
+      id: `${storeId}_ing_pouch`,
+      organizationId,
+      storeId,
+      sku: 'ING-PCK-01',
+      name: 'Kemasan Standing Pouch & Label',
+      baseUnit: 'pcs',
+      purchaseUnit: 'box',
+      conversionFactor: 100,
+      currentCost: 45000,
+      minStock: 50,
+      status: 'ACTIVE',
+    },
+  ];
+
+  const inventory: InventoryItem[] = [
+    { id: `${storeId}_inv_usus`, organizationId, storeId, ingredientId: ingredients[0].id, ingredientName: ingredients[0].name, baseUnit: 'g', currentStock: 5000, minStock: 1000 },
+    { id: `${storeId}_inv_bumbu_pedas`, organizationId, storeId, ingredientId: ingredients[1].id, ingredientName: ingredients[1].name, baseUnit: 'g', currentStock: 2000, minStock: 400 },
+    { id: `${storeId}_inv_cireng`, organizationId, storeId, ingredientId: ingredients[2].id, ingredientName: ingredients[2].name, baseUnit: 'pcs', currentStock: 120, minStock: 30 },
+    { id: `${storeId}_inv_milidi`, organizationId, storeId, ingredientId: ingredients[3].id, ingredientName: ingredients[3].name, baseUnit: 'g', currentStock: 4000, minStock: 800 },
+    { id: `${storeId}_inv_basreng`, organizationId, storeId, ingredientId: ingredients[4].id, ingredientName: ingredients[4].name, baseUnit: 'g', currentStock: 3500, minStock: 800 },
+    { id: `${storeId}_inv_makaroni`, organizationId, storeId, ingredientId: ingredients[5].id, ingredientName: ingredients[5].name, baseUnit: 'g', currentStock: 3500, minStock: 800 },
+    { id: `${storeId}_inv_pouch`, organizationId, storeId, ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, baseUnit: 'pcs', currentStock: 250, minStock: 50 },
+  ];
+
+  const products: Product[] = [
+    {
+      id: `${storeId}_prd_usus_krispi`,
+      organizationId,
+      storeId,
+      sku: 'USS-001',
+      barcode: '899000200001',
+      name: 'Usus Krispi Original (100g)',
+      description: 'Usus goreng tepung krispi gurih kemasan standing pouch siap jual.',
+      categoryId: categories[0].id,
+      categoryName: categories[0].name,
+      imageUrl: GENERATED_MENU_IMAGES.ususKrispi,
+      price: 8000,
+      recipeCost: 3450,
+      status: 'ACTIVE',
+      variants: [],
+      modifierGroups: [],
+    },
+    {
+      id: `${storeId}_prd_usus_pedas`,
+      organizationId,
+      storeId,
+      sku: 'USS-002',
+      barcode: '899000200002',
+      name: 'Usus Pedas Daun Jeruk (100g)',
+      description: 'Usus krispi bumbu cabai pedas nampol dan irisan daun jeruk wangi.',
+      categoryId: categories[0].id,
+      categoryName: categories[0].name,
+      imageUrl: GENERATED_MENU_IMAGES.ususPedas,
+      price: 10000,
+      recipeCost: 4425,
+      status: 'ACTIVE',
+      variants: [],
+      modifierGroups: [],
+    },
+    {
+      id: `${storeId}_prd_usus_balado`,
+      organizationId,
+      storeId,
+      sku: 'USS-003',
+      barcode: '899000200003',
+      name: 'Usus Balado Manis Pedas (100g)',
+      description: 'Usus krispi bumbu balado gurih manis pedas kemasan pouch praktis.',
+      categoryId: categories[0].id,
+      categoryName: categories[0].name,
+      imageUrl: GENERATED_MENU_IMAGES.ususPedas,
+      price: 10000,
+      recipeCost: 4425,
+      status: 'ACTIVE',
+      variants: [],
+      modifierGroups: [],
+    },
+    {
+      id: `${storeId}_prd_usus_keju`,
+      organizationId,
+      storeId,
+      sku: 'USS-004',
+      barcode: '899000200004',
+      name: 'Usus Keju Gurih (100g)',
+      description: 'Usus goreng renyah tabur bumbu keju asin favorit anak muda.',
+      categoryId: categories[0].id,
+      categoryName: categories[0].name,
+      imageUrl: GENERATED_MENU_IMAGES.ususKrispi,
+      price: 10000,
+      recipeCost: 4100,
+      status: 'ACTIVE',
+      variants: [],
+      modifierGroups: [],
+    },
+    {
+      id: `${storeId}_prd_usus_toples`,
+      organizationId,
+      storeId,
+      sku: 'USS-005',
+      barcode: '899000200005',
+      name: 'Usus Krispi Toples Hemat (250g)',
+      description: 'Kemasan toples jumbo isi lebih banyak untuk camilan keluarga atau stok kos.',
+      categoryId: categories[0].id,
+      categoryName: categories[0].name,
+      imageUrl: GENERATED_MENU_IMAGES.ususKrispi,
+      price: 18000,
+      recipeCost: 7900,
+      status: 'ACTIVE',
+      variants: [],
+      modifierGroups: [],
+    },
+    {
+      id: `${storeId}_prd_cireng_ayam`,
+      organizationId,
+      storeId,
+      sku: 'GNZ-001',
+      barcode: '899000200006',
+      name: 'Cireng Isi Ayam Suwir Pedas (Isi 5)',
+      description: 'Cireng kenyal renyah isi ayam suwir kemangi pedas kemasan siap santap.',
+      categoryId: categories[1].id,
+      categoryName: categories[1].name,
+      imageUrl: GENERATED_MENU_IMAGES.cirengIsi,
+      price: 10000,
+      recipeCost: 4950,
+      status: 'ACTIVE',
+      variants: [],
+      modifierGroups: [],
+    },
+    {
+      id: `${storeId}_prd_cireng_rujak`,
+      organizationId,
+      storeId,
+      sku: 'GNZ-002',
+      barcode: '899000200007',
+      name: 'Cireng Rujak Crispy (Isi 6)',
+      description: 'Cireng crispy lengkap dengan sambal rujak gula merah pedas segar.',
+      categoryId: categories[1].id,
+      categoryName: categories[1].name,
+      imageUrl: GENERATED_MENU_IMAGES.cirengIsi,
+      price: 8000,
+      recipeCost: 3800,
+      status: 'ACTIVE',
+      variants: [],
+      modifierGroups: [],
+    },
+    {
+      id: `${storeId}_prd_milidi_pedas`,
+      organizationId,
+      storeId,
+      sku: 'GNZ-003',
+      barcode: '899000200008',
+      name: 'Mi Lidi Pedas Chili Oil (120g)',
+      description: 'Mi lidi renyah bumbu chili oil dan daun jeruk kemasan box/pouch.',
+      categoryId: categories[1].id,
+      categoryName: categories[1].name,
+      imageUrl: GENERATED_MENU_IMAGES.miLidi,
+      price: 7000,
+      recipeCost: 3260,
+      status: 'ACTIVE',
+      variants: [],
+      modifierGroups: [],
+    },
+    {
+      id: `${storeId}_prd_milidi_jagung`,
+      organizationId,
+      storeId,
+      sku: 'GNZ-004',
+      barcode: '899000200009',
+      name: 'Mi Lidi Jagung Bakar / Keju (120g)',
+      description: 'Mi lidi renyah rasa jagung bakar manis gurih cocok untuk semua kalangan.',
+      categoryId: categories[1].id,
+      categoryName: categories[1].name,
+      imageUrl: GENERATED_MENU_IMAGES.miLidi,
+      price: 6000,
+      recipeCost: 2610,
+      status: 'ACTIVE',
+      variants: [],
+      modifierGroups: [],
+    },
+    {
+      id: `${storeId}_prd_basreng_pedas`,
+      organizationId,
+      storeId,
+      sku: 'GNZ-005',
+      barcode: '899000200010',
+      name: 'Basreng Pedas Daun Jeruk (100g)',
+      description: 'Bakso goreng iris tipis super kriuk bumbu pedas daun jeruk.',
+      categoryId: categories[1].id,
+      categoryName: categories[1].name,
+      imageUrl: GENERATED_MENU_IMAGES.basrengPedas,
+      price: 9000,
+      recipeCost: 4225,
+      status: 'ACTIVE',
+      variants: [],
+      modifierGroups: [],
+    },
+    {
+      id: `${storeId}_prd_makaroni_pedas`,
+      organizationId,
+      storeId,
+      sku: 'GNZ-006',
+      barcode: '899000200011',
+      name: 'Makaroni Bantet Pedas Asin (100g)',
+      description: 'Makaroni bantet gurih pedas kemasan pouch ekonomis favorit mahasiswa.',
+      categoryId: categories[1].id,
+      categoryName: categories[1].name,
+      imageUrl: GENERATED_MENU_IMAGES.basrengPedas,
+      price: 7000,
+      recipeCost: 2800,
+      status: 'ACTIVE',
+      variants: [],
+      modifierGroups: [],
+    },
+  ];
+
+  const recipes: Recipe[] = [
+    {
+      id: `${storeId}_rcp_usus_krispi_v1`,
+      organizationId,
+      storeId,
+      productId: products[0].id,
+      version: 1,
+      isActive: true,
+      totalCost: 3450,
+      items: [
+        { ingredientId: ingredients[0].id, ingredientName: ingredients[0].name, quantity: 125, unit: 'g', costSnapshot: 3000 },
+        { ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, quantity: 1, unit: 'pcs', costSnapshot: 450 },
+      ],
+    },
+    {
+      id: `${storeId}_rcp_usus_pedas_v1`,
+      organizationId,
+      storeId,
+      productId: products[1].id,
+      version: 1,
+      isActive: true,
+      totalCost: 4425,
+      items: [
+        { ingredientId: ingredients[0].id, ingredientName: ingredients[0].name, quantity: 125, unit: 'g', costSnapshot: 3000 },
+        { ingredientId: ingredients[1].id, ingredientName: ingredients[1].name, quantity: 15, unit: 'g', costSnapshot: 975 },
+        { ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, quantity: 1, unit: 'pcs', costSnapshot: 450 },
+      ],
+    },
+    {
+      id: `${storeId}_rcp_usus_balado_v1`,
+      organizationId,
+      storeId,
+      productId: products[2].id,
+      version: 1,
+      isActive: true,
+      totalCost: 4425,
+      items: [
+        { ingredientId: ingredients[0].id, ingredientName: ingredients[0].name, quantity: 125, unit: 'g', costSnapshot: 3000 },
+        { ingredientId: ingredients[1].id, ingredientName: ingredients[1].name, quantity: 15, unit: 'g', costSnapshot: 975 },
+        { ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, quantity: 1, unit: 'pcs', costSnapshot: 450 },
+      ],
+    },
+    {
+      id: `${storeId}_rcp_usus_keju_v1`,
+      organizationId,
+      storeId,
+      productId: products[3].id,
+      version: 1,
+      isActive: true,
+      totalCost: 4100,
+      items: [
+        { ingredientId: ingredients[0].id, ingredientName: ingredients[0].name, quantity: 125, unit: 'g', costSnapshot: 3000 },
+        { ingredientId: ingredients[1].id, ingredientName: ingredients[1].name, quantity: 10, unit: 'g', costSnapshot: 650 },
+        { ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, quantity: 1, unit: 'pcs', costSnapshot: 450 },
+      ],
+    },
+    {
+      id: `${storeId}_rcp_usus_toples_v1`,
+      organizationId,
+      storeId,
+      productId: products[4].id,
+      version: 1,
+      isActive: true,
+      totalCost: 7900,
+      items: [
+        { ingredientId: ingredients[0].id, ingredientName: ingredients[0].name, quantity: 300, unit: 'g', costSnapshot: 7200 },
+        { ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, quantity: 1, unit: 'pcs', costSnapshot: 450 },
+      ],
+    },
+    {
+      id: `${storeId}_rcp_cireng_ayam_v1`,
+      organizationId,
+      storeId,
+      productId: products[5].id,
+      version: 1,
+      isActive: true,
+      totalCost: 4950,
+      items: [
+        { ingredientId: ingredients[2].id, ingredientName: ingredients[2].name, quantity: 5, unit: 'pcs', costSnapshot: 4500 },
+        { ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, quantity: 1, unit: 'pcs', costSnapshot: 450 },
+      ],
+    },
+    {
+      id: `${storeId}_rcp_cireng_rujak_v1`,
+      organizationId,
+      storeId,
+      productId: products[6].id,
+      version: 1,
+      isActive: true,
+      totalCost: 3800,
+      items: [
+        { ingredientId: ingredients[2].id, ingredientName: ingredients[2].name, quantity: 4, unit: 'pcs', costSnapshot: 3350 },
+        { ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, quantity: 1, unit: 'pcs', costSnapshot: 450 },
+      ],
+    },
+    {
+      id: `${storeId}_rcp_milidi_pedas_v1`,
+      organizationId,
+      storeId,
+      productId: products[7].id,
+      version: 1,
+      isActive: true,
+      totalCost: 3260,
+      items: [
+        { ingredientId: ingredients[3].id, ingredientName: ingredients[3].name, quantity: 120, unit: 'g', costSnapshot: 2160 },
+        { ingredientId: ingredients[1].id, ingredientName: ingredients[1].name, quantity: 10, unit: 'g', costSnapshot: 650 },
+        { ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, quantity: 1, unit: 'pcs', costSnapshot: 450 },
+      ],
+    },
+    {
+      id: `${storeId}_rcp_milidi_jagung_v1`,
+      organizationId,
+      storeId,
+      productId: products[8].id,
+      version: 1,
+      isActive: true,
+      totalCost: 2610,
+      items: [
+        { ingredientId: ingredients[3].id, ingredientName: ingredients[3].name, quantity: 120, unit: 'g', costSnapshot: 2160 },
+        { ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, quantity: 1, unit: 'pcs', costSnapshot: 450 },
+      ],
+    },
+    {
+      id: `${storeId}_rcp_basreng_pedas_v1`,
+      organizationId,
+      storeId,
+      productId: products[9].id,
+      version: 1,
+      isActive: true,
+      totalCost: 4225,
+      items: [
+        { ingredientId: ingredients[4].id, ingredientName: ingredients[4].name, quantity: 100, unit: 'g', costSnapshot: 2800 },
+        { ingredientId: ingredients[1].id, ingredientName: ingredients[1].name, quantity: 15, unit: 'g', costSnapshot: 975 },
+        { ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, quantity: 1, unit: 'pcs', costSnapshot: 450 },
+      ],
+    },
+    {
+      id: `${storeId}_rcp_makaroni_pedas_v1`,
+      organizationId,
+      storeId,
+      productId: products[10].id,
+      version: 1,
+      isActive: true,
+      totalCost: 2800,
+      items: [
+        { ingredientId: ingredients[5].id, ingredientName: ingredients[5].name, quantity: 100, unit: 'g', costSnapshot: 1700 },
+        { ingredientId: ingredients[1].id, ingredientName: ingredients[1].name, quantity: 10, unit: 'g', costSnapshot: 650 },
+        { ingredientId: ingredients[6].id, ingredientName: ingredients[6].name, quantity: 1, unit: 'pcs', costSnapshot: 450 },
+      ],
+    },
+  ];
+
+  return { categories, ingredients, inventory, products, recipes };
 }
 
 export function buildDemoOrdersAndSession(): { orders: Order[]; cashSession: CashSession } {
@@ -549,9 +1020,9 @@ export function buildDemoOrdersAndSession(): { orders: Order[]; cashSession: Cas
       ],
       subtotal: 95000,
       discountAmount: 0,
-      serviceChargeAmount: 4750,
-      taxAmount: 9975,
-      grandTotal: 109725,
+      serviceChargeAmount: 0,
+      taxAmount: 0,
+      grandTotal: 95000,
       totalCostSnapshot: 32700,
       kitchenStatus: 'PREPARING',
       paymentStatus: 'PAID',
@@ -599,9 +1070,9 @@ export function buildDemoOrdersAndSession(): { orders: Order[]; cashSession: Cas
       ],
       subtotal: 71000,
       discountAmount: 0,
-      serviceChargeAmount: 3550,
-      taxAmount: 7455,
-      grandTotal: 82005,
+      serviceChargeAmount: 0,
+      taxAmount: 0,
+      grandTotal: 71000,
       totalCostSnapshot: 19800,
       kitchenStatus: 'SERVED',
       paymentStatus: 'PAID',
@@ -741,5 +1212,144 @@ export async function seedStoreWithSampleMenu(
     await batch3.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'seed_sample_store');
+  }
+}
+
+export async function seedJemberUmkmMenu(
+  db: Firestore,
+  organizationId: string,
+  storeId: string
+): Promise<number> {
+  const data = buildJemberUmkmDataset(organizationId, storeId);
+  const ts = { createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+
+  try {
+    const qCol = (colName: string) =>
+      getDocs(
+        query(
+          collection(db, colName),
+          where('organizationId', '==', organizationId),
+          where('storeId', '==', storeId),
+          limit(200)
+        )
+      );
+
+    const [catSnap, ingSnap, invSnap, prdSnap, rcpSnap] = await Promise.all([
+      qCol('categories'),
+      qCol('ingredients'),
+      qCol('inventory'),
+      qCol('products'),
+      qCol('recipes'),
+    ]);
+
+    const existingCats = new Set(catSnap.docs.map((d) => d.id));
+    const existingIngs = new Set(ingSnap.docs.map((d) => d.id));
+    const existingInvs = new Set(invSnap.docs.map((d) => d.id));
+    const existingPrds = new Set(prdSnap.docs.map((d) => d.id));
+    const existingRcps = new Set(rcpSnap.docs.map((d) => d.id));
+
+    const batch1 = writeBatch(db);
+    let batch1Count = 0;
+
+    for (const cat of data.categories) {
+      if (existingCats.has(cat.id)) continue;
+      batch1.set(doc(db, 'categories', cat.id), {
+        organizationId: cat.organizationId,
+        storeId: cat.storeId,
+        name: cat.name,
+        sortOrder: cat.sortOrder,
+        status: cat.status,
+        ...ts,
+      });
+      batch1Count++;
+    }
+    for (const ing of data.ingredients) {
+      if (existingIngs.has(ing.id)) continue;
+      batch1.set(doc(db, 'ingredients', ing.id), {
+        organizationId: ing.organizationId,
+        storeId: ing.storeId,
+        sku: ing.sku,
+        name: ing.name,
+        baseUnit: ing.baseUnit,
+        purchaseUnit: ing.purchaseUnit,
+        conversionFactor: ing.conversionFactor,
+        currentCost: ing.currentCost,
+        minStock: ing.minStock,
+        supplierId: '',
+        supplierName: '',
+        status: ing.status,
+        ...ts,
+      });
+      batch1Count++;
+    }
+    for (const inv of data.inventory) {
+      if (existingInvs.has(inv.id)) continue;
+      batch1.set(doc(db, 'inventory', inv.id), {
+        organizationId: inv.organizationId,
+        storeId: inv.storeId,
+        ingredientId: inv.ingredientId,
+        ingredientName: inv.ingredientName,
+        baseUnit: inv.baseUnit,
+        currentStock: inv.currentStock,
+        minStock: inv.minStock,
+        ...ts,
+      });
+      batch1Count++;
+    }
+    if (batch1Count > 0) {
+      await batch1.commit();
+    }
+
+    const batch2 = writeBatch(db);
+    let addedProducts = 0;
+    for (const prd of data.products) {
+      if (existingPrds.has(prd.id)) continue;
+      batch2.set(doc(db, 'products', prd.id), {
+        organizationId: prd.organizationId,
+        storeId: prd.storeId,
+        sku: prd.sku,
+        barcode: prd.barcode || '',
+        name: prd.name,
+        description: prd.description || '',
+        categoryId: prd.categoryId,
+        categoryName: prd.categoryName,
+        imageUrl: prd.imageUrl || '',
+        price: prd.price,
+        recipeCost: prd.recipeCost || 0,
+        status: prd.status,
+        variants: prd.variants,
+        modifierGroups: prd.modifierGroups,
+        ...ts,
+      });
+      addedProducts++;
+    }
+    if (addedProducts > 0) {
+      await batch2.commit();
+    }
+
+    const batch3 = writeBatch(db);
+    let batch3Count = 0;
+    for (const rcp of data.recipes) {
+      if (existingRcps.has(rcp.id)) continue;
+      batch3.set(doc(db, 'recipes', rcp.id), {
+        organizationId: rcp.organizationId,
+        storeId: rcp.storeId,
+        productId: rcp.productId,
+        version: rcp.version,
+        items: rcp.items,
+        totalCost: rcp.totalCost,
+        isActive: rcp.isActive,
+        ...ts,
+      });
+      batch3Count++;
+    }
+    if (batch3Count > 0) {
+      await batch3.commit();
+    }
+
+    return addedProducts;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'seed_jember_umkm_menu');
+    return 0;
   }
 }

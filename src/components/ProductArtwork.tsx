@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Coffee, Cookie, CupSoda, Package, UtensilsCrossed } from 'lucide-react';
+import { Coffee, Cookie, CupSoda, Flame, Package, UtensilsCrossed } from 'lucide-react';
 
 interface Props {
   src?: string;
@@ -37,7 +37,10 @@ export const ProductArtwork: React.FC<Props> = ({
   } else if (lower.includes('non') || lower.includes('tea') || lower.includes('minum')) {
     Icon = CupSoda;
     bgClass = 'from-emerald-50 to-teal-50 text-emerald-600';
-  } else if (lower.includes('dessert') || lower.includes('snack')) {
+  } else if (lower.includes('usus') || lower.includes('pedas')) {
+    Icon = Flame;
+    bgClass = 'from-red-50 to-orange-100 text-[#EE4D2D]';
+  } else if (lower.includes('dessert') || lower.includes('snack') || lower.includes('jajan') || lower.includes('gen z')) {
     Icon = Cookie;
     bgClass = 'from-rose-50 to-orange-50 text-[#FF7337]';
   } else if (lower.includes('paket') || lower.includes('bundl')) {

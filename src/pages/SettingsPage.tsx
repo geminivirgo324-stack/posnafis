@@ -16,7 +16,7 @@ import { db, handleFirestoreError, OperationType } from '../firebase';
 import { useApp } from '../context/AppContext';
 import { ROLE_LABELS, UserRole } from '../types';
 import { makeId } from '../lib/format';
-import { seedStoreWithSampleMenu } from '../lib/sampleData';
+import { seedJemberUmkmMenu, seedStoreWithSampleMenu } from '../lib/sampleData';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 
 export const SettingsPage: React.FC = () => {
@@ -41,10 +41,6 @@ export const SettingsPage: React.FC = () => {
 
   // Store settings edit
   const [storeName, setStoreName] = useState(activeStore?.name || '');
-  const [taxRate, setTaxRate] = useState(String(activeStore?.taxRatePercent ?? 0));
-  const [serviceRate, setServiceRate] = useState(
-    String(activeStore?.serviceChargePercent ?? 0)
-  );
 
   // New Outlet Form (OWNER only)
   const [newOutletName, setNewOutletName] = useState('');
@@ -73,8 +69,8 @@ export const SettingsPage: React.FC = () => {
     try {
       await updateDoc(doc(db, 'stores', activeStore.id), {
         name: storeName.trim().slice(0, 120),
-        taxRatePercent: Math.min(50, Math.max(0, Number(taxRate || 0))),
-        serviceChargePercent: Math.min(30, Math.max(0, Number(serviceRate || 0))),
+        taxRatePercent: 0,
+        serviceChargePercent: 0,
         updatedAt: serverTimestamp(),
       });
       await refreshProfileAndStores();
@@ -192,6 +188,25 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
+  const handleSeedJemberUmkm = async () => {
+    if (!userProfile || !activeStore || isDemoMode) return;
+    setSaving(true);
+    setStatusMsg('');
+    try {
+      const added = await seedJemberUmkmMenu(db, userProfile.organizationId, activeStore.id);
+      await refreshStoreData();
+      setStatusMsg(
+        added > 0
+          ? `${added} menu Olahan Usus & Jajanan Gen Z (harga Jember) berhasil ditambahkan.`
+          : 'Semua menu Olahan Usus & Jajanan Gen Z sudah tersedia di outlet ini.'
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'seed_jember_umkm');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const copyUid = async () => {
     if (!userProfile?.uid) return;
     await navigator.clipboard.writeText(userProfile.uid);
@@ -293,7 +308,7 @@ export const SettingsPage: React.FC = () => {
                   {s.name} ({s.code})
                 </p>
                 <p className="text-xs text-neutral-500 mt-0.5">
-                  Pajak {s.taxRatePercent}% · Service {s.serviceChargePercent}%
+                  Mode UMKM · Tanpa Pajak &amp; Biaya Service
                 </p>
               </button>
             );
@@ -301,7 +316,16 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         {canManageStore && !isDemoMode && (
-          <div className="pt-3 border-t border-neutral-100">
+          <div className="pt-3 border-t border-neutral-100 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSeedJemberUmkm()}
+              className="min-h-[40px] px-4 rounded-xl bg-[#EE4D2D] text-white text-xs font-semibold hover:bg-[#d94124] inline-flex items-center gap-1.5"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Tambahkan Menu Olahan Usus &amp; Jajanan Gen Z (Harga Jember)</span>
+            </button>
             <button
               type="button"
               disabled={saving}
@@ -322,7 +346,7 @@ export const SettingsPage: React.FC = () => {
             onSubmit={(e) => void handleSaveStoreSettings(e)}
             className="rounded-2xl bg-white border border-neutral-200 p-5 space-y-3"
           >
-            <h3 className="text-sm font-bold text-[#222222]">Pengaturan Pajak &amp; Outlet Aktif</h3>
+            <h3 className="text-sm font-bold text-[#222222]">Pengaturan Outlet Aktif</h3>
             <div>
               <label className="block text-xs font-medium text-neutral-700 mb-1">Nama Outlet</label>
               <input
@@ -333,31 +357,8 @@ export const SettingsPage: React.FC = () => {
                 className="w-full min-h-[42px] rounded-xl border border-neutral-200 px-3 text-sm"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-neutral-700 mb-1">Pajak PB1 (%)</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={50}
-                  value={taxRate}
-                  onChange={(e) => setTaxRate(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl border border-neutral-200 px-3 text-sm tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-neutral-700 mb-1">
-                  Service Charge (%)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={30}
-                  value={serviceRate}
-                  onChange={(e) => setServiceRate(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl border border-neutral-200 px-3 text-sm tabular-nums"
-                />
-              </div>
+            <div className="rounded-xl bg-neutral-50 border border-neutral-200 px-3.5 py-2.5 text-xs text-neutral-600">
+              Mode UMKM aktif: transaksi berjalan tanpa pajak (0%) dan tanpa biaya layanan (0%).
             </div>
             <button
               type="submit"

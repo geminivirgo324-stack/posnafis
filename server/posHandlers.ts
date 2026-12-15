@@ -568,11 +568,9 @@ export async function handleCheckout(req: ApiRequest, res: ApiResponse) {
       throw new HttpError(400, 'Diskon tidak valid atau melebihi subtotal.');
     }
     const afterDiscount = Math.max(0, subtotal - rawDiscount);
-    const serviceRate = Number(storeDoc.serviceChargePercent || 0);
-    const taxRate = Number(storeDoc.taxRatePercent || 0);
-    const serviceChargeAmount = Math.round((afterDiscount * serviceRate) / 100);
-    const taxAmount = Math.round(((afterDiscount + serviceChargeAmount) * taxRate) / 100);
-    const grandTotal = afterDiscount + serviceChargeAmount + taxAmount;
+    const serviceChargeAmount = 0;
+    const taxAmount = 0;
+    const grandTotal = afterDiscount;
 
     const paymentMethod = body.paymentMethod;
     const allowedMethods = ['CASH', 'QRIS', 'DEBIT_CARD', 'CREDIT_CARD', 'BANK_TRANSFER', 'EWALLET', 'SPLIT'];

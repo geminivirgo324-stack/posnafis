@@ -7,7 +7,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { Layers, PackageCheck, Plus, Save, Scale, Tag, Trash2, UtensilsCrossed, X } from 'lucide-react';
+import { Layers, PackageCheck, Plus, Save, Scale, Sparkles, Tag, Trash2, UtensilsCrossed, X } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { useApp } from '../context/AppContext';
 import {
@@ -20,13 +20,18 @@ import {
   RecipeItem,
 } from '../types';
 import { computeRecipeCostPerServing, formatIDR, getDefaultConversion, makeId } from '../lib/format';
-import { GENERATED_MENU_IMAGES } from '../lib/sampleData';
+import { buildJemberUmkmDataset, GENERATED_MENU_IMAGES, seedJemberUmkmMenu } from '../lib/sampleData';
 import { ProductArtwork } from '../components/ProductArtwork';
 
 type MasterTab = 'products' | 'categories' | 'ingredients' | 'recipes';
 
 const IMAGE_PRESETS = [
   { label: 'Tanpa Foto (Ikon Otomatis)', url: '' },
+  { label: 'Usus Krispi Original', url: GENERATED_MENU_IMAGES.ususKrispi },
+  { label: 'Usus Pedas Daun Jeruk', url: GENERATED_MENU_IMAGES.ususPedas },
+  { label: 'Cireng Isi Ayam Suwir', url: GENERATED_MENU_IMAGES.cirengIsi },
+  { label: 'Mi Lidi Pedas Chili Oil', url: GENERATED_MENU_IMAGES.miLidi },
+  { label: 'Basreng & Makaroni Pedas', url: GENERATED_MENU_IMAGES.basrengPedas },
   { label: 'Es Kopi Susu Gula Aren', url: GENERATED_MENU_IMAGES.esKopiSusu },
   { label: 'Iced Matcha Latte', url: GENERATED_MENU_IMAGES.matchaLatte },
   { label: 'Nasi Goreng Spesial', url: GENERATED_MENU_IMAGES.nasiGoreng },
@@ -92,6 +97,43 @@ export const ProductsPage: React.FC = () => {
   const [recipeItems, setRecipeItems] = useState<RecipeItem[]>([]);
 
   const canEdit = Boolean(userProfile?.role);
+  const hasJemberSnacks = products.some((p) => p.sku.startsWith('USS-'));
+
+  const handleImportJemberSnacks = async () => {
+    if (!userProfile || !activeStore) return;
+    if (isDemoMode) {
+      const pack = buildJemberUmkmDataset(userProfile.organizationId, activeStore.id);
+      setDemoCategories((prev) => [
+        ...prev,
+        ...pack.categories.filter((c) => !prev.some((x) => x.id === c.id)),
+      ]);
+      setDemoIngredients((prev) => [
+        ...prev,
+        ...pack.ingredients.filter((i) => !prev.some((x) => x.id === i.id)),
+      ]);
+      setDemoInventory((prev) => [
+        ...prev,
+        ...pack.inventory.filter((i) => !prev.some((x) => x.id === i.id)),
+      ]);
+      setDemoProducts((prev) => [
+        ...prev,
+        ...pack.products.filter((p) => !prev.some((x) => x.id === p.id)),
+      ]);
+      setDemoRecipes((prev) => [
+        ...prev,
+        ...pack.recipes.filter((r) => !prev.some((x) => x.id === r.id)),
+      ]);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await seedJemberUmkmMenu(db, userProfile.organizationId, activeStore.id);
+      await refreshStoreData();
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const openNewProductModal = () => {
     setEditingProductId(null);
@@ -497,7 +539,18 @@ export const ProductsPage: React.FC = () => {
       {tab === 'products' && (
         <div className="space-y-3">
           {canEdit && (
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
+              {!hasJemberSnacks && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleImportJemberSnacks()}
+                  className="min-h-[42px] px-4 rounded-xl bg-orange-50 border border-orange-200 text-[#EE4D2D] text-xs font-semibold hover:bg-orange-100 inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>{saving ? 'Menambahkan...' : 'Tambah Menu Usus & Jajanan Gen Z'}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={openNewProductModal}

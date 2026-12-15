@@ -245,14 +245,18 @@ export const OrdersPage: React.FC = () => {
                   <span className="tabular-nums">-{formatIDR(selectedOrder.discountAmount)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-neutral-600">
-                <span>Service Charge</span>
-                <span className="tabular-nums">{formatIDR(selectedOrder.serviceChargeAmount)}</span>
-              </div>
-              <div className="flex justify-between text-neutral-600">
-                <span>Pajak</span>
-                <span className="tabular-nums">{formatIDR(selectedOrder.taxAmount)}</span>
-              </div>
+              {selectedOrder.serviceChargeAmount > 0 && (
+                <div className="flex justify-between text-neutral-600">
+                  <span>Service Charge</span>
+                  <span className="tabular-nums">{formatIDR(selectedOrder.serviceChargeAmount)}</span>
+                </div>
+              )}
+              {selectedOrder.taxAmount > 0 && (
+                <div className="flex justify-between text-neutral-600">
+                  <span>Pajak</span>
+                  <span className="tabular-nums">{formatIDR(selectedOrder.taxAmount)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-sm font-bold text-[#222222] pt-2 border-t border-neutral-100">
                 <span>Total</span>
                 <span className="text-[#EE4D2D] tabular-nums">

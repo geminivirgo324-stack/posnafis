@@ -17,6 +17,7 @@ import {
   Search,
   ShoppingBag,
   Smartphone,
+  Sparkles,
   Split,
   Trash2,
   Truck,
@@ -38,6 +39,7 @@ import {
   SinglePaymentMethod,
 } from '../types';
 import { formatIDR, makeId } from '../lib/format';
+import { seedJemberUmkmMenu } from '../lib/sampleData';
 import { ProductArtwork } from '../components/ProductArtwork';
 
 const PAYMENT_OPTIONS: { id: PaymentMethod; label: string; icon: React.FC<{ className?: string }> }[] = [
@@ -116,6 +118,7 @@ export const POSPage: React.FC = () => {
     { method: 'QRIS', amount: 0 },
   ]);
   const [checkoutSubmitting, setCheckoutSubmitting] = useState(false);
+  const [seedingSnacks, setSeedingSnacks] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [receiptData, setReceiptData] = useState<{
     orderNumber: string;
@@ -216,13 +219,9 @@ export const POSPage: React.FC = () => {
   const subtotal = cart.reduce((s, c) => s + calcItemUnitPrice(c) * c.quantity, 0);
   const discountAmount = Math.min(subtotal, Math.max(0, Math.round(Number(discountInput || 0))));
   const afterDiscount = Math.max(0, subtotal - discountAmount);
-  const serviceChargeAmount = Math.round(
-    (afterDiscount * (activeStore?.serviceChargePercent || 0)) / 100
-  );
-  const taxAmount = Math.round(
-    ((afterDiscount + serviceChargeAmount) * (activeStore?.taxRatePercent || 0)) / 100
-  );
-  const grandTotal = afterDiscount + serviceChargeAmount + taxAmount;
+  const serviceChargeAmount = 0;
+  const taxAmount = 0;
+  const grandTotal = afterDiscount;
 
   const cashTendered = Math.max(0, Math.round(Number(cashTenderedInput || 0)));
   const cashChange = paymentMethod === 'CASH' ? Math.max(0, cashTendered - grandTotal) : 0;
@@ -812,18 +811,6 @@ export const POSPage: React.FC = () => {
                 <span className="tabular-nums">-{formatIDR(discountAmount)}</span>
               </div>
             )}
-            {(activeStore?.serviceChargePercent || 0) > 0 && (
-              <div className="flex justify-between text-neutral-600">
-                <span>Service ({activeStore?.serviceChargePercent || 0}%)</span>
-                <span className="tabular-nums">{formatIDR(serviceChargeAmount)}</span>
-              </div>
-            )}
-            {(activeStore?.taxRatePercent || 0) > 0 && (
-              <div className="flex justify-between text-neutral-600">
-                <span>Pajak PB1 ({activeStore?.taxRatePercent || 0}%)</span>
-                <span className="tabular-nums">{formatIDR(taxAmount)}</span>
-              </div>
-            )}
             <div className="flex justify-between text-sm font-bold text-[#222222] pt-1 border-t border-neutral-100">
               <span>Total Tagihan</span>
               <span className="text-[#EE4D2D] tabular-nums">{formatIDR(grandTotal)}</span>
@@ -898,6 +885,39 @@ export const POSPage: React.FC = () => {
               </button>
             ))}
         </div>
+
+        {!isDemoMode &&
+          activeStore &&
+          userProfile &&
+          !products.some((p) => p.sku.startsWith('USS-')) && (
+            <div className="rounded-2xl bg-orange-50 border border-orange-200 p-3 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="text-xs">
+                <p className="font-bold text-[#222222] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#EE4D2D]" />
+                  <span>Paket Menu Olahan Usus &amp; Jajanan Gen Z (Harga Jember) Siap Ditambahkan</span>
+                </p>
+                <p className="text-neutral-600 mt-0.5">
+                  Usus Pedas, Usus Krispi, Cireng, Mi Lidi, Basreng &amp; Makaroni (Rp 6rb–18rb).
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={seedingSnacks}
+                onClick={async () => {
+                  setSeedingSnacks(true);
+                  try {
+                    await seedJemberUmkmMenu(db, userProfile.organizationId, activeStore.id);
+                    await refreshStoreData();
+                  } finally {
+                    setSeedingSnacks(false);
+                  }
+                }}
+                className="min-h-[38px] px-3.5 rounded-xl bg-[#EE4D2D] text-white text-xs font-semibold hover:bg-[#d94124] disabled:opacity-60 whitespace-nowrap"
+              >
+                {seedingSnacks ? 'Menambahkan...' : '+ Tambahkan 11 Menu'}
+              </button>
+            </div>
+          )}
 
         {/* Product Grid */}
         {filteredProducts.length === 0 ? (
