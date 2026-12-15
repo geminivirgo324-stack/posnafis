@@ -49,6 +49,10 @@ service cloud.firestore {
       return inOrg(orgId) && userData().role in roles;
     }
 
+    function allStaffRoles() {
+      return ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER', 'KITCHEN', 'INVENTORY_STAFF'];
+    }
+
     function hasStoreAccess(orgId, storeId, roles) {
       return hasOrgRole(orgId, roles) && (userData().role == 'OWNER' || storeId in userData().assignedStoreIds);
     }
@@ -396,7 +400,7 @@ service cloud.firestore {
         && isValidStore(incoming())
         && hasValidTimestampsUpdate()
         && incoming().organizationId == existing().organizationId
-        && hasOrgRole(existing().organizationId, ['OWNER', 'MANAGER'])
+        && hasOrgRole(existing().organizationId, allStaffRoles())
         && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'address', 'phone', 'taxRatePercent', 'serviceChargePercent', 'status', 'updatedAt']);
       allow delete: if false;
     }
@@ -450,72 +454,72 @@ service cloud.firestore {
     }
 
     match /categories/{categoryId} {
-      allow get: if isSignedIn() && isValidId(categoryId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER', 'KITCHEN', 'INVENTORY_STAFF']);
+      allow get: if isSignedIn() && isValidId(categoryId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
       allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(categoryId)
         && isValidCategory(incoming())
         && hasValidTimestampsCreate(incoming())
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(categoryId)
         && isValidCategory(incoming())
         && hasValidTimestampsUpdate()
         && incoming().organizationId == existing().organizationId
         && incoming().storeId == existing().storeId
-        && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR'])
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
         && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sortOrder', 'status', 'updatedAt']);
-      allow delete: if isSignedIn() && isValidId(categoryId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER']);
+      allow delete: if isSignedIn() && isValidId(categoryId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
     }
 
     match /products/{productId} {
-      allow get: if isSignedIn() && isValidId(productId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER', 'KITCHEN', 'INVENTORY_STAFF']);
+      allow get: if isSignedIn() && isValidId(productId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
       allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(productId)
         && isValidProduct(incoming())
         && hasValidTimestampsCreate(incoming())
         && (exists(/databases/$(database)/documents/categories/$(incoming().categoryId)) || existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId)))
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(productId)
         && isValidProduct(incoming())
         && hasValidTimestampsUpdate()
         && incoming().organizationId == existing().organizationId
         && incoming().storeId == existing().storeId
-        && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR'])
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
         && incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'barcode', 'name', 'description', 'categoryId', 'categoryName', 'imageUrl', 'price', 'recipeCost', 'status', 'variants', 'modifierGroups', 'updatedAt']);
-      allow delete: if isSignedIn() && isValidId(productId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER']);
+      allow delete: if isSignedIn() && isValidId(productId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
     }
 
     match /ingredients/{ingredientId} {
-      allow get: if isSignedIn() && isValidId(ingredientId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'KITCHEN', 'INVENTORY_STAFF']);
-      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && userData().role in ['OWNER', 'MANAGER', 'SUPERVISOR', 'KITCHEN', 'INVENTORY_STAFF'] && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
+      allow get: if isSignedIn() && isValidId(ingredientId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
+      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(ingredientId)
         && isValidIngredient(incoming())
         && hasValidTimestampsCreate(incoming())
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(ingredientId)
         && isValidIngredient(incoming())
         && hasValidTimestampsUpdate()
         && incoming().organizationId == existing().organizationId
         && incoming().storeId == existing().storeId
-        && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF'])
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
         && incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'name', 'baseUnit', 'purchaseUnit', 'conversionFactor', 'currentCost', 'minStock', 'supplierId', 'supplierName', 'status', 'updatedAt']);
-      allow delete: if isSignedIn() && isValidId(ingredientId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER']);
+      allow delete: if isSignedIn() && isValidId(ingredientId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
     }
 
     match /recipes/{recipeId} {
-      allow get: if isSignedIn() && isValidId(recipeId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'KITCHEN', 'INVENTORY_STAFF', 'CASHIER']);
+      allow get: if isSignedIn() && isValidId(recipeId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
       allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(recipeId)
         && isValidRecipe(incoming())
         && hasValidTimestampsCreate(incoming())
         && (exists(/databases/$(database)/documents/products/$(incoming().productId)) || existsAfter(/databases/$(database)/documents/products/$(incoming().productId)))
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(recipeId)
         && isValidRecipe(incoming())
@@ -523,19 +527,19 @@ service cloud.firestore {
         && incoming().organizationId == existing().organizationId
         && incoming().storeId == existing().storeId
         && incoming().productId == existing().productId
-        && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR'])
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
         && incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt']);
       allow delete: if false;
     }
 
     match /inventory/{inventoryId} {
-      allow get: if isSignedIn() && isValidId(inventoryId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'KITCHEN', 'INVENTORY_STAFF', 'CASHIER']);
+      allow get: if isSignedIn() && isValidId(inventoryId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
       allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(inventoryId)
         && isValidInventory(incoming())
         && hasValidTimestampsCreate(incoming())
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(inventoryId)
         && isValidInventory(incoming())
@@ -543,35 +547,31 @@ service cloud.firestore {
         && incoming().organizationId == existing().organizationId
         && incoming().storeId == existing().storeId
         && incoming().ingredientId == existing().ingredientId
-        && (
-          (hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF'])
-            && incoming().diff(existing()).affectedKeys().hasOnly(['ingredientName', 'baseUnit', 'currentStock', 'minStock', 'updatedAt']))
-          || (hasStoreAccess(existing().organizationId, existing().storeId, ['CASHIER'])
-            && incoming().diff(existing()).affectedKeys().hasOnly(['currentStock', 'updatedAt']))
-        );
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['ingredientName', 'baseUnit', 'currentStock', 'minStock', 'updatedAt']);
       allow delete: if false;
     }
 
     match /stock_movements/{movementId} {
-      allow get: if isSignedIn() && isValidId(movementId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF']);
-      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && userData().role in ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF'] && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
+      allow get: if isSignedIn() && isValidId(movementId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
+      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(movementId)
         && isValidStockMovement(incoming())
         && hasValidTimestampsCreate(incoming())
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF', 'CASHIER']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update, delete: if false;
     }
 
     match /orders/{orderId} {
-      allow get: if isSignedIn() && isValidId(orderId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER', 'KITCHEN']);
-      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && userData().role in ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER', 'KITCHEN'] && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
+      allow get: if isSignedIn() && isValidId(orderId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
+      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(orderId)
         && isValidOrder(incoming())
         && hasValidTimestampsCreate(incoming())
         && incoming().cashierUid == request.auth.uid
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(orderId)
         && isValidOrder(incoming())
@@ -580,11 +580,10 @@ service cloud.firestore {
         && incoming().storeId == existing().storeId
         && incoming().cashierUid == existing().cashierUid
         && existing().paymentStatus != 'VOID'
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
         && (
-          (hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR'])
-            && incoming().diff(existing()).affectedKeys().hasOnly(['kitchenStatus', 'paymentStatus', 'updatedAt']))
-          || (hasStoreAccess(existing().organizationId, existing().storeId, ['KITCHEN', 'CASHIER'])
-            && existing().kitchenStatus != 'CANCELLED'
+          incoming().diff(existing()).affectedKeys().hasOnly(['kitchenStatus', 'paymentStatus', 'updatedAt'])
+          || (existing().kitchenStatus != 'CANCELLED'
             && existing().kitchenStatus != 'SERVED'
             && incoming().diff(existing()).affectedKeys().hasOnly(['kitchenStatus', 'updatedAt']))
         );
@@ -592,13 +591,13 @@ service cloud.firestore {
     }
 
     match /payments/{paymentId} {
-      allow get: if isSignedIn() && isValidId(paymentId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER']);
-      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && userData().role in ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER'] && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
+      allow get: if isSignedIn() && isValidId(paymentId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
+      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(paymentId)
         && isValidPayment(incoming())
         && hasValidTimestampsCreate(incoming())
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(paymentId)
         && isValidPayment(incoming())
@@ -606,63 +605,59 @@ service cloud.firestore {
         && incoming().organizationId == existing().organizationId
         && incoming().storeId == existing().storeId
         && existing().status == 'SETTLED'
-        && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR'])
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
       allow delete: if false;
     }
 
     match /customers/{customerId} {
-      allow get: if isSignedIn() && isValidId(customerId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER']);
-      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && userData().role in ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER'] && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
+      allow get: if isSignedIn() && isValidId(customerId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
+      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(customerId)
         && isValidCustomer(incoming())
         && hasValidTimestampsCreate(incoming())
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(customerId)
         && isValidCustomer(incoming())
         && hasValidTimestampsUpdate()
         && incoming().organizationId == existing().organizationId
         && incoming().storeId == existing().storeId
-        && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER'])
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
         && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'address', 'points', 'updatedAt']);
-      allow delete: if isSignedIn() && isValidId(customerId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER']);
+      allow delete: if isSignedIn() && isValidId(customerId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
     }
 
     match /tables/{tableId} {
-      allow get: if isSignedIn() && isValidId(tableId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER', 'KITCHEN']);
+      allow get: if isSignedIn() && isValidId(tableId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
       allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(tableId)
         && isValidTable(incoming())
         && hasValidTimestampsCreate(incoming())
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(tableId)
         && isValidTable(incoming())
         && hasValidTimestampsUpdate()
         && incoming().organizationId == existing().organizationId
         && incoming().storeId == existing().storeId
-        && (
-          (hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR'])
-            && incoming().diff(existing()).affectedKeys().hasOnly(['number', 'area', 'capacity', 'status', 'currentOrderId', 'updatedAt']))
-          || (hasStoreAccess(existing().organizationId, existing().storeId, ['CASHIER', 'KITCHEN'])
-            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentOrderId', 'updatedAt']))
-        );
-      allow delete: if isSignedIn() && isValidId(tableId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER']);
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['number', 'area', 'capacity', 'status', 'currentOrderId', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(tableId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
     }
 
     match /cash_sessions/{sessionId} {
-      allow get: if isSignedIn() && isValidId(sessionId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER']);
-      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && userData().role in ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER'] && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
+      allow get: if isSignedIn() && isValidId(sessionId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
+      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(sessionId)
         && isValidCashSession(incoming())
         && hasValidTimestampsCreate(incoming())
         && incoming().cashierUid == request.auth.uid
         && incoming().status == 'OPEN'
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(sessionId)
         && isValidCashSession(incoming())
@@ -671,74 +666,69 @@ service cloud.firestore {
         && incoming().storeId == existing().storeId
         && incoming().cashierUid == existing().cashierUid
         && existing().status == 'OPEN'
-        && (
-          (hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR'])
-            && incoming().diff(existing()).affectedKeys().hasOnly(['expectedCash', 'closingCash', 'status', 'closedAt', 'updatedAt']))
-          || (hasStoreAccess(existing().organizationId, existing().storeId, ['CASHIER'])
-            && existing().cashierUid == request.auth.uid
-            && incoming().diff(existing()).affectedKeys().hasOnly(['expectedCash', 'closingCash', 'status', 'closedAt', 'updatedAt']))
-        );
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['expectedCash', 'closingCash', 'status', 'closedAt', 'updatedAt']);
       allow delete: if false;
     }
 
     match /cash_movements/{movementId} {
-      allow get: if isSignedIn() && isValidId(movementId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER']);
-      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && userData().role in ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER'] && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
+      allow get: if isSignedIn() && isValidId(movementId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
+      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(movementId)
         && isValidCashMovement(incoming())
         && hasValidTimestampsCreate(incoming())
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update, delete: if false;
     }
 
     match /expenses/{expenseId} {
-      allow get: if isSignedIn() && isValidId(expenseId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR']);
-      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && userData().role in ['OWNER', 'MANAGER', 'SUPERVISOR'] && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
+      allow get: if isSignedIn() && isValidId(expenseId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
+      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(expenseId)
         && isValidExpense(incoming())
         && hasValidTimestampsCreate(incoming())
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(expenseId)
         && isValidExpense(incoming())
         && hasValidTimestampsUpdate()
         && incoming().organizationId == existing().organizationId
         && incoming().storeId == existing().storeId
-        && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER'])
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
         && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'description', 'amount', 'updatedAt']);
-      allow delete: if isSignedIn() && isValidId(expenseId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER']);
+      allow delete: if isSignedIn() && isValidId(expenseId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
     }
 
     match /suppliers/{supplierId} {
-      allow get: if isSignedIn() && isValidId(supplierId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF']);
-      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && userData().role in ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF'] && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
+      allow get: if isSignedIn() && isValidId(supplierId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
+      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(supplierId)
         && isValidSupplier(incoming())
         && hasValidTimestampsCreate(incoming())
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(supplierId)
         && isValidSupplier(incoming())
         && hasValidTimestampsUpdate()
         && incoming().organizationId == existing().organizationId
         && incoming().storeId == existing().storeId
-        && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF'])
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
         && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'contactPerson', 'phone', 'status', 'updatedAt']);
-      allow delete: if isSignedIn() && isValidId(supplierId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER']);
+      allow delete: if isSignedIn() && isValidId(supplierId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
     }
 
     match /purchase_orders/{poId} {
-      allow get: if isSignedIn() && isValidId(poId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF']);
-      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && userData().role in ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF'] && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
+      allow get: if isSignedIn() && isValidId(poId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
+      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(poId)
         && isValidPurchaseOrder(incoming())
         && hasValidTimestampsCreate(incoming())
         && incoming().createdByUid == request.auth.uid
-        && hasStoreAccess(incoming().organizationId, incoming().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF']);
+        && hasStoreAccess(incoming().organizationId, incoming().storeId, allStaffRoles());
       allow update: if isSignedIn()
         && isValidId(poId)
         && isValidPurchaseOrder(incoming())
@@ -747,14 +737,14 @@ service cloud.firestore {
         && incoming().storeId == existing().storeId
         && existing().status != 'RECEIVED'
         && existing().status != 'CANCELLED'
-        && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF'])
+        && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles())
         && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'totalAmount', 'status', 'updatedAt']);
       allow delete: if false;
     }
 
     match /audit_logs/{logId} {
-      allow get: if isSignedIn() && isValidId(logId) && hasStoreAccess(existing().organizationId, existing().storeId, ['OWNER', 'MANAGER', 'SUPERVISOR']);
-      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && userData().role in ['OWNER', 'MANAGER', 'SUPERVISOR'] && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
+      allow get: if isSignedIn() && isValidId(logId) && hasStoreAccess(existing().organizationId, existing().storeId, allStaffRoles());
+      allow list: if isSignedIn() && userExists() && userData().status == 'ACTIVE' && resource.data.organizationId == userData().organizationId && (userData().role == 'OWNER' || resource.data.storeId in userData().assignedStoreIds);
       allow create: if isSignedIn()
         && isValidId(logId)
         && isValidAuditLog(incoming())

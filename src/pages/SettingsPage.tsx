@@ -41,9 +41,9 @@ export const SettingsPage: React.FC = () => {
 
   // Store settings edit
   const [storeName, setStoreName] = useState(activeStore?.name || '');
-  const [taxRate, setTaxRate] = useState(String(activeStore?.taxRatePercent ?? 10));
+  const [taxRate, setTaxRate] = useState(String(activeStore?.taxRatePercent ?? 0));
   const [serviceRate, setServiceRate] = useState(
-    String(activeStore?.serviceChargePercent ?? 5)
+    String(activeStore?.serviceChargePercent ?? 0)
   );
 
   // New Outlet Form (OWNER only)
@@ -62,7 +62,8 @@ export const SettingsPage: React.FC = () => {
   const [staffRole, setStaffRole] = useState<UserRole>('CASHIER');
 
   const isOwner = userProfile?.role === 'OWNER';
-  const canManageStore = ['OWNER', 'MANAGER'].includes(userProfile?.role || '');
+  const canManageStore = Boolean(userProfile?.role);
+  const canManageStaff = ['OWNER', 'MANAGER'].includes(userProfile?.role || '');
 
   const handleSaveStoreSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,8 +104,8 @@ export const SettingsPage: React.FC = () => {
         code,
         address: '',
         phone: '',
-        taxRatePercent: 10,
-        serviceChargePercent: 5,
+        taxRatePercent: 0,
+        serviceChargePercent: 0,
         status: 'ACTIVE',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -472,12 +473,17 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {/* Staff Role Management */}
-      {canManageStore && !isDemoMode && (
+      {canManageStaff && !isDemoMode && (
         <div className="rounded-2xl bg-white border border-neutral-200 p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#222222] flex items-center gap-2">
-            <UserPlus className="w-4 h-4 text-[#EE4D2D]" />
-            <span>Manajemen Staf &amp; Hak Akses ({staffUsers.length})</span>
-          </h3>
+          <div>
+            <h3 className="text-sm font-bold text-[#222222] flex items-center gap-2">
+              <UserPlus className="w-4 h-4 text-[#EE4D2D]" />
+              <span>Manajemen Staf &amp; Hak Akses ({staffUsers.length})</span>
+            </h3>
+            <p className="text-xs text-neutral-500 mt-1">
+              Mode UMKM aktif: semua staf dapat menjadi kasir dan mengakses fitur operasional (hanya Owner yang dapat membuat cabang baru &amp; mengatur peran Owner).
+            </p>
+          </div>
           <form onSubmit={(e) => void handleAddStaff(e)} className="grid grid-cols-1 sm:grid-cols-5 gap-2">
             <input
               type="text"

@@ -22,7 +22,7 @@ export const OrdersPage: React.FC = () => {
   const [voiding, setVoiding] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const canVoid = ['OWNER', 'MANAGER', 'SUPERVISOR'].includes(userProfile?.role || '');
+  const canVoid = Boolean(userProfile?.role);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

@@ -341,7 +341,10 @@ export async function handleCheckout(req: ApiRequest, res: ApiResponse) {
     const body = await readJsonBody(req);
 
     const storeId = assertValidId(body.storeId, 'storeId');
-    const cashSessionId = assertValidId(body.cashSessionId, 'cashSessionId');
+    const providedSessionId =
+      typeof body.cashSessionId === 'string' && body.cashSessionId.trim() !== ''
+        ? assertValidId(body.cashSessionId, 'cashSessionId')
+        : '';
     const orderType = body.orderType;
     if (orderType !== 'DINE_IN' && orderType !== 'TAKEAWAY' && orderType !== 'DELIVERY') {
       throw new HttpError(400, 'Tipe pesanan tidak valid.');
@@ -352,7 +355,8 @@ export async function handleCheckout(req: ApiRequest, res: ApiResponse) {
       throw new HttpError(403, 'Profil staf tidak ditemukan atau nonaktif.');
     }
     const userRole = String(userDoc.role || '');
-    if (!['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER'].includes(userRole)) {
+    const allRoles = ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER', 'KITCHEN', 'INVENTORY_STAFF'];
+    if (!allRoles.includes(userRole)) {
       throw new HttpError(403, 'Peran Anda tidak diizinkan memproses pembayaran kasir.');
     }
     const organizationId = assertValidId(userDoc.organizationId, 'organizationId');
@@ -366,14 +370,32 @@ export async function handleCheckout(req: ApiRequest, res: ApiResponse) {
       throw new HttpError(403, 'Outlet tidak valid atau sedang nonaktif.');
     }
 
-    const sessionDoc = await firestoreGetDoc('cash_sessions', cashSessionId, caller.token);
-    if (
-      !sessionDoc ||
-      sessionDoc.organizationId !== organizationId ||
-      sessionDoc.storeId !== storeId ||
-      sessionDoc.status !== 'OPEN'
-    ) {
-      throw new HttpError(400, 'Shift kasir belum dibuka atau sudah ditutup.');
+    let cashSessionId = providedSessionId;
+    let autoCreateSession = false;
+    if (cashSessionId) {
+      const sessionDoc = await firestoreGetDoc('cash_sessions', cashSessionId, caller.token);
+      if (
+        !sessionDoc ||
+        sessionDoc.organizationId !== organizationId ||
+        sessionDoc.storeId !== storeId ||
+        sessionDoc.status !== 'OPEN'
+      ) {
+        throw new HttpError(400, 'Shift kasir belum dibuka atau sudah ditutup.');
+      }
+    } else {
+      const openSessions = await firestoreQueryStoreCollection(
+        'cash_sessions',
+        organizationId,
+        storeId,
+        caller.token,
+        { field: 'status', value: 'OPEN' }
+      );
+      if (openSessions.length > 0) {
+        cashSessionId = String(openSessions[0].id);
+      } else {
+        cashSessionId = `shf_${crypto.randomBytes(6).toString('hex')}`;
+        autoCreateSession = true;
+      }
     }
 
     let tableId = '';
@@ -658,7 +680,7 @@ export async function handleCheckout(req: ApiRequest, res: ApiResponse) {
       ...(typeof body.orderNotes === 'string' && body.orderNotes.trim()
         ? { orderNotes: body.orderNotes.trim().slice(0, 300) }
         : {}),
-      kitchenStatus: 'PENDING',
+      kitchenStatus: body.markAsServed === true ? 'SERVED' : 'PENDING',
       paymentStatus: 'PAID',
       cashSessionId,
       cashierUid: caller.uid,
@@ -705,8 +727,28 @@ export async function handleCheckout(req: ApiRequest, res: ApiResponse) {
     ];
 
     const netCashInDrawer = Math.max(0, cashPaid - changeAmount);
-    if (netCashInDrawer > 0) {
-      const cashMovId = `cm_${crypto.randomBytes(6).toString('hex')}`;
+    if (autoCreateSession) {
+      writes.push({
+        update: {
+          name: docResourceName('cash_sessions', cashSessionId),
+          fields: toFirestoreFields({
+            organizationId,
+            storeId,
+            cashierUid: caller.uid,
+            cashierName: String(userDoc.name || caller.email || 'Kasir'),
+            openingCash: 0,
+            expectedCash: netCashInDrawer,
+            status: 'OPEN',
+          }),
+        },
+        updateTransforms: [
+          { fieldPath: 'openedAt', setToServerValue: 'REQUEST_TIME' },
+          { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+        currentDocument: { exists: false },
+      });
+    } else if (netCashInDrawer > 0) {
       writes.push({
         transform: {
           document: docResourceName('cash_sessions', cashSessionId),
@@ -717,6 +759,10 @@ export async function handleCheckout(req: ApiRequest, res: ApiResponse) {
         },
         currentDocument: { exists: true },
       });
+    }
+
+    if (netCashInDrawer > 0) {
+      const cashMovId = `cm_${crypto.randomBytes(6).toString('hex')}`;
       writes.push({
         update: {
           name: docResourceName('cash_movements', cashMovId),
@@ -860,13 +906,18 @@ export async function handleVoid(req: ApiRequest, res: ApiResponse) {
       throw new HttpError(403, 'Profil staf tidak ditemukan.');
     }
     const role = String(userDoc.role || '');
-    if (!['OWNER', 'MANAGER', 'SUPERVISOR'].includes(role)) {
-      throw new HttpError(403, 'Hanya Owner, Manajer, atau Supervisor yang dapat membatalkan pesanan.');
+    const allRoles = ['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER', 'KITCHEN', 'INVENTORY_STAFF'];
+    if (!allRoles.includes(role)) {
+      throw new HttpError(403, 'Peran Anda tidak diizinkan membatalkan pesanan.');
     }
 
     const orderDoc = await firestoreGetDoc('orders', orderId, caller.token);
     if (!orderDoc || orderDoc.organizationId !== userDoc.organizationId) {
       throw new HttpError(404, 'Pesanan tidak ditemukan.');
+    }
+    const assignedStoreIds = Array.isArray(userDoc.assignedStoreIds) ? userDoc.assignedStoreIds : [];
+    if (role !== 'OWNER' && !assignedStoreIds.includes(String(orderDoc.storeId || ''))) {
+      throw new HttpError(403, 'Anda tidak memiliki akses ke outlet pesanan ini.');
     }
     if (orderDoc.paymentStatus === 'VOID') {
       throw new HttpError(400, 'Pesanan ini sudah berstatus VOID.');

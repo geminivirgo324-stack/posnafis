@@ -125,7 +125,7 @@ export const DashboardPage: React.FC = () => {
           </h2>
         </div>
         <div className="flex items-center gap-2.5">
-          {['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER'].includes(userProfile?.role || '') && (
+          {Boolean(userProfile?.role) && (
             <button
               type="button"
               onClick={() => setActivePage('pos')}
@@ -150,12 +150,12 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div>
             <p className="text-sm font-semibold text-[#222222]">
-              {activeCashSession ? 'Shift Kasir Sedang Aktif' : 'Belum Ada Shift Kasir Aktif'}
+              {activeCashSession ? 'Shift Kasir Sedang Aktif' : 'Kasir Siap Melayani Pembeli'}
             </p>
             <p className="text-xs text-neutral-500">
               {activeCashSession
                 ? `Kasir: ${activeCashSession.cashierName} · Kas Diharapkan: ${formatIDR(activeCashSession.expectedCash)}`
-                : 'Buka shift kasir di menu Kasir sebelum memproses transaksi.'}
+                : 'Langsung proses transaksi di menu Kasir (shift otomatis aktif saat pembayaran pertama).'}
             </p>
           </div>
         </div>

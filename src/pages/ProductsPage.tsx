@@ -91,7 +91,7 @@ export const ProductsPage: React.FC = () => {
   const [recipeProductId, setRecipeProductId] = useState<string>('');
   const [recipeItems, setRecipeItems] = useState<RecipeItem[]>([]);
 
-  const canEdit = ['OWNER', 'MANAGER', 'SUPERVISOR'].includes(userProfile?.role || '');
+  const canEdit = Boolean(userProfile?.role);
 
   const openNewProductModal = () => {
     setEditingProductId(null);

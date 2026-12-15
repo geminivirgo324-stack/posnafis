@@ -294,51 +294,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         getDocs(qStore('inventory', 120)).then((s) =>
           setInventory(s.docs.map((d) => ({ id: d.id, ...d.data() } as InventoryItem)))
         ),
+        getDocs(qStore('ingredients', 120)).then((s) =>
+          setIngredients(s.docs.map((d) => ({ id: d.id, ...d.data() } as Ingredient)))
+        ),
+        getDocs(qStore('suppliers', 60)).then((s) =>
+          setSuppliers(s.docs.map((d) => ({ id: d.id, ...d.data() } as Supplier)))
+        ),
+        getDocs(qStore('purchase_orders', 50)).then((s) =>
+          setPurchaseOrders(s.docs.map((d) => ({ id: d.id, ...d.data() } as PurchaseOrder)))
+        ),
+        getDocs(qStore('stock_movements', 80)).then((s) =>
+          setStockMovements(s.docs.map((d) => ({ id: d.id, ...d.data() } as StockMovement)))
+        ),
+        getDocs(qStore('customers', 100)).then((s) =>
+          setCustomers(s.docs.map((d) => ({ id: d.id, ...d.data() } as Customer)))
+        ),
+        getDocs(qStore('payments', 80)).then((s) =>
+          setPayments(s.docs.map((d) => ({ id: d.id, ...d.data() } as Payment)))
+        ),
+        getDocs(qStore('expenses', 60)).then((s) =>
+          setExpenses(s.docs.map((d) => ({ id: d.id, ...d.data() } as Expense)))
+        ),
+        getDocs(qStore('audit_logs', 50)).then((s) =>
+          setAuditLogs(s.docs.map((d) => ({ id: d.id, ...d.data() } as AuditLog)))
+        ),
       ];
-
-      if (['OWNER', 'MANAGER', 'SUPERVISOR', 'KITCHEN', 'INVENTORY_STAFF'].includes(role)) {
-        tasks.push(
-          getDocs(qStore('ingredients', 120)).then((s) =>
-            setIngredients(s.docs.map((d) => ({ id: d.id, ...d.data() } as Ingredient)))
-          )
-        );
-      }
-
-      if (['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF'].includes(role)) {
-        tasks.push(
-          getDocs(qStore('suppliers', 60)).then((s) =>
-            setSuppliers(s.docs.map((d) => ({ id: d.id, ...d.data() } as Supplier)))
-          ),
-          getDocs(qStore('purchase_orders', 50)).then((s) =>
-            setPurchaseOrders(s.docs.map((d) => ({ id: d.id, ...d.data() } as PurchaseOrder)))
-          ),
-          getDocs(qStore('stock_movements', 80)).then((s) =>
-            setStockMovements(s.docs.map((d) => ({ id: d.id, ...d.data() } as StockMovement)))
-          )
-        );
-      }
-
-      if (['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER'].includes(role)) {
-        tasks.push(
-          getDocs(qStore('customers', 100)).then((s) =>
-            setCustomers(s.docs.map((d) => ({ id: d.id, ...d.data() } as Customer)))
-          ),
-          getDocs(qStore('payments', 80)).then((s) =>
-            setPayments(s.docs.map((d) => ({ id: d.id, ...d.data() } as Payment)))
-          )
-        );
-      }
-
-      if (['OWNER', 'MANAGER', 'SUPERVISOR'].includes(role)) {
-        tasks.push(
-          getDocs(qStore('expenses', 60)).then((s) =>
-            setExpenses(s.docs.map((d) => ({ id: d.id, ...d.data() } as Expense)))
-          ),
-          getDocs(qStore('audit_logs', 50)).then((s) =>
-            setAuditLogs(s.docs.map((d) => ({ id: d.id, ...d.data() } as AuditLog)))
-          )
-        );
-      }
 
       if (['OWNER', 'MANAGER'].includes(role)) {
         tasks.push(
@@ -374,69 +354,65 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const unsubscribers: (() => void)[] = [];
 
-    if (['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER', 'KITCHEN'].includes(role)) {
-      const ordersQ = query(
-        collection(db, 'orders'),
-        where('organizationId', '==', orgId),
-        where('storeId', '==', storeId),
-        orderBy('createdAt', 'desc'),
-        limit(80)
-      );
-      unsubscribers.push(
-        onSnapshot(
-          ordersQ,
-          (snap) => setOrders(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Order))),
-          (err) => {
-            // Fallback without orderBy if composite index is still building
-            console.warn('Orders live listener note:', err.message);
-            const simpleQ = query(
-              collection(db, 'orders'),
-              where('organizationId', '==', orgId),
-              where('storeId', '==', storeId),
-              limit(80)
-            );
-            getDocs(simpleQ)
-              .then((s) => setOrders(s.docs.map((d) => ({ id: d.id, ...d.data() } as Order))))
-              .catch((e) => handleFirestoreError(e, OperationType.LIST, 'orders'));
-          }
-        )
-      );
+    const ordersQ = query(
+      collection(db, 'orders'),
+      where('organizationId', '==', orgId),
+      where('storeId', '==', storeId),
+      orderBy('createdAt', 'desc'),
+      limit(80)
+    );
+    unsubscribers.push(
+      onSnapshot(
+        ordersQ,
+        (snap) => setOrders(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Order))),
+        (err) => {
+          // Fallback without orderBy if composite index is still building
+          console.warn('Orders live listener note:', err.message);
+          const simpleQ = query(
+            collection(db, 'orders'),
+            where('organizationId', '==', orgId),
+            where('storeId', '==', storeId),
+            limit(80)
+          );
+          getDocs(simpleQ)
+            .then((s) => setOrders(s.docs.map((d) => ({ id: d.id, ...d.data() } as Order))))
+            .catch((e) => handleFirestoreError(e, OperationType.LIST, 'orders'));
+        }
+      )
+    );
 
-      const tablesQ = query(
-        collection(db, 'tables'),
-        where('organizationId', '==', orgId),
-        where('storeId', '==', storeId),
-        limit(60)
-      );
-      unsubscribers.push(
-        onSnapshot(
-          tablesQ,
-          (snap) => setTables(snap.docs.map((d) => ({ id: d.id, ...d.data() } as RestaurantTable))),
-          (err) => handleFirestoreError(err, OperationType.LIST, 'tables')
-        )
-      );
-    }
+    const tablesQ = query(
+      collection(db, 'tables'),
+      where('organizationId', '==', orgId),
+      where('storeId', '==', storeId),
+      limit(60)
+    );
+    unsubscribers.push(
+      onSnapshot(
+        tablesQ,
+        (snap) => setTables(snap.docs.map((d) => ({ id: d.id, ...d.data() } as RestaurantTable))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'tables')
+      )
+    );
 
-    if (['OWNER', 'MANAGER', 'SUPERVISOR', 'CASHIER'].includes(role)) {
-      const sessionsQ = query(
-        collection(db, 'cash_sessions'),
-        where('organizationId', '==', orgId),
-        where('storeId', '==', storeId),
-        limit(30)
-      );
-      unsubscribers.push(
-        onSnapshot(
-          sessionsQ,
-          (snap) => setCashSessions(snap.docs.map((d) => ({ id: d.id, ...d.data() } as CashSession))),
-          (err) => handleFirestoreError(err, OperationType.LIST, 'cash_sessions')
-        )
-      );
-    }
+    const sessionsQ = query(
+      collection(db, 'cash_sessions'),
+      where('organizationId', '==', orgId),
+      where('storeId', '==', storeId),
+      limit(30)
+    );
+    unsubscribers.push(
+      onSnapshot(
+        sessionsQ,
+        (snap) => setCashSessions(snap.docs.map((d) => ({ id: d.id, ...d.data() } as CashSession))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'cash_sessions')
+      )
+    );
 
     return () => {
       unsubscribers.forEach((u) => u());
     };
-  }, [isVerifiedAuth, orgId, role, storeId]);
+  }, [isVerifiedAuth, orgId, storeId]);
 
   const activeCashSession = cashSessions.find((s) => s.status === 'OPEN') || null;
 
@@ -500,8 +476,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           code: cleanCode,
           address: '',
           phone: '',
-          taxRatePercent: 10,
-          serviceChargePercent: 5,
+          taxRatePercent: 0,
+          serviceChargePercent: 0,
           status: 'ACTIVE',
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),

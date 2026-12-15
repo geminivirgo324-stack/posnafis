@@ -17,13 +17,8 @@ import { useApp } from '../context/AppContext';
 import { AppPage, ROLE_LABELS, UserRole } from '../types';
 import { OfflineBanner, PWAInstallButton } from './PWAInstallButton';
 
-export function canAccessPage(role: UserRole | undefined, page: AppPage): boolean {
-  if (!role) return false;
-  if (role === 'OWNER' || role === 'MANAGER' || role === 'SUPERVISOR') return true;
-  if (role === 'CASHIER') return ['dashboard', 'pos', 'orders', 'kitchen', 'settings'].includes(page);
-  if (role === 'KITCHEN') return ['dashboard', 'kitchen', 'orders', 'settings'].includes(page);
-  if (role === 'INVENTORY_STAFF') return ['dashboard', 'inventory', 'products', 'settings'].includes(page);
-  return false;
+export function canAccessPage(role: UserRole | undefined, _page: AppPage): boolean {
+  return Boolean(role);
 }
 
 const BOTTOM_NAV: { id: AppPage; label: string; icon: React.FC<{ className?: string }> }[] = [

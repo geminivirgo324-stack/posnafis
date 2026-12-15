@@ -45,9 +45,7 @@ export const InventoryPage: React.FC = () => {
   const [poIngredientId, setPoIngredientId] = useState('');
   const [poQty, setPoQty] = useState('5');
 
-  const canManageStock = ['OWNER', 'MANAGER', 'SUPERVISOR', 'INVENTORY_STAFF'].includes(
-    userProfile?.role || ''
-  );
+  const canManageStock = Boolean(userProfile?.role);
 
   const handleAdjustStock = async (e: React.FormEvent) => {
     e.preventDefault();

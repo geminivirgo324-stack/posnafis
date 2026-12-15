@@ -91,7 +91,8 @@ export const POSPage: React.FC = () => {
   const [itemQty, setItemQty] = useState(1);
 
   // Order metadata
-  const [orderType, setOrderType] = useState<OrderType>('DINE_IN');
+  const [orderType, setOrderType] = useState<OrderType>('TAKEAWAY');
+  const [markAsServed, setMarkAsServed] = useState(true);
   const [selectedTableId, setSelectedTableId] = useState<string>('');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
   const [customerName, setCustomerName] = useState('');
@@ -328,11 +329,6 @@ export const POSPage: React.FC = () => {
       setCheckoutError('Keranjang pesanan masih kosong.');
       return;
     }
-    if (!activeCashSession) {
-      setCheckoutError('Shift kasir belum dibuka. Buka shift terlebih dahulu.');
-      setShowShiftModal(true);
-      return;
-    }
     if (orderType === 'DINE_IN' && !selectedTableId) {
       setCheckoutError('Pilih meja terlebih dahulu untuk pesanan Dine-in.');
       return;
@@ -370,6 +366,7 @@ export const POSPage: React.FC = () => {
       const orderId = makeId('ord');
       const orderNumber = `RH-DEMO-${Math.floor(1000 + Math.random() * 9000)}`;
       const cartSnapshot = [...cart];
+      const sessionId = activeCashSession?.id || makeId('shift');
       const newOrder: Order = {
         id: orderId,
         organizationId: 'demo_org',
@@ -409,9 +406,9 @@ export const POSPage: React.FC = () => {
           0
         ),
         orderNotes,
-        kitchenStatus: 'PENDING',
+        kitchenStatus: markAsServed ? 'SERVED' : 'PENDING',
         paymentStatus: 'PAID',
-        cashSessionId: activeCashSession.id,
+        cashSessionId: sessionId,
         cashierUid: userProfile?.uid || 'demo_owner',
         cashierName: userProfile?.name || 'Kasir Demo',
         createdAt: new Date(),
@@ -430,7 +427,22 @@ export const POSPage: React.FC = () => {
       const tenderSum = paymentEntries.reduce((s, e) => s + e.amount, 0);
       const change = paymentMethod === 'CASH' ? Math.max(0, tenderSum - grandTotal) : 0;
       const netCash = Math.max(0, cashReceived - change);
-      if (netCash > 0) {
+      if (!activeCashSession) {
+        setDemoCashSessions((prev) => [
+          ...prev,
+          {
+            id: sessionId,
+            organizationId: 'demo_org',
+            storeId: 'demo_store_jkt',
+            cashierUid: userProfile?.uid || 'demo_owner',
+            cashierName: userProfile?.name || 'Kasir Demo',
+            openingCash: 0,
+            expectedCash: netCash,
+            status: 'OPEN',
+            openedAt: new Date(),
+          },
+        ]);
+      } else if (netCash > 0) {
         setDemoCashSessions((prev) =>
           prev.map((s) =>
             s.id === activeCashSession.id ? { ...s, expectedCash: s.expectedCash + netCash } : s
@@ -488,8 +500,9 @@ export const POSPage: React.FC = () => {
         },
         body: JSON.stringify({
           storeId: activeStore?.id,
-          cashSessionId: activeCashSession.id,
+          cashSessionId: activeCashSession?.id || undefined,
           orderType,
+          markAsServed,
           tableId: orderType === 'DINE_IN' ? selectedTableId : undefined,
           customerId: selectedCustomerId || undefined,
           customerName: resolvedCustomerName,
@@ -557,8 +570,8 @@ export const POSPage: React.FC = () => {
       <div className="grid grid-cols-3 gap-1 p-1 bg-neutral-100 rounded-xl mb-3">
         {(
           [
+            { id: 'TAKEAWAY', label: 'Langsung', icon: ShoppingBag },
             { id: 'DINE_IN', label: 'Dine-in', icon: Utensils },
-            { id: 'TAKEAWAY', label: 'Takeaway', icon: ShoppingBag },
             { id: 'DELIVERY', label: 'Delivery', icon: Truck },
           ] as const
         ).map((t) => {
@@ -568,7 +581,10 @@ export const POSPage: React.FC = () => {
             <button
               key={t.id}
               type="button"
-              onClick={() => setOrderType(t.id)}
+              onClick={() => {
+                setOrderType(t.id);
+                setMarkAsServed(t.id === 'TAKEAWAY');
+              }}
               className={`min-h-[40px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition whitespace-nowrap ${
                 active ? 'bg-white text-[#EE4D2D] shadow-sm' : 'text-neutral-600'
               }`}
@@ -773,6 +789,18 @@ export const POSPage: React.FC = () => {
             </div>
           </div>
 
+          <label className="flex items-center gap-2 rounded-xl bg-emerald-50/70 border border-emerald-200/80 px-3 py-2 cursor-pointer text-xs">
+            <input
+              type="checkbox"
+              checked={markAsServed}
+              onChange={(e) => setMarkAsServed(e.target.checked)}
+              className="h-4 w-4 accent-[#16A34A]"
+            />
+            <span className="font-medium text-emerald-950">
+              Langsung Selesai (Makanan Kemasan Siap Jual)
+            </span>
+          </label>
+
           <div className="space-y-1 text-xs pt-1">
             <div className="flex justify-between text-neutral-600">
               <span>Subtotal</span>
@@ -784,14 +812,18 @@ export const POSPage: React.FC = () => {
                 <span className="tabular-nums">-{formatIDR(discountAmount)}</span>
               </div>
             )}
-            <div className="flex justify-between text-neutral-600">
-              <span>Service ({activeStore?.serviceChargePercent || 0}%)</span>
-              <span className="tabular-nums">{formatIDR(serviceChargeAmount)}</span>
-            </div>
-            <div className="flex justify-between text-neutral-600">
-              <span>Pajak PB1 ({activeStore?.taxRatePercent || 0}%)</span>
-              <span className="tabular-nums">{formatIDR(taxAmount)}</span>
-            </div>
+            {(activeStore?.serviceChargePercent || 0) > 0 && (
+              <div className="flex justify-between text-neutral-600">
+                <span>Service ({activeStore?.serviceChargePercent || 0}%)</span>
+                <span className="tabular-nums">{formatIDR(serviceChargeAmount)}</span>
+              </div>
+            )}
+            {(activeStore?.taxRatePercent || 0) > 0 && (
+              <div className="flex justify-between text-neutral-600">
+                <span>Pajak PB1 ({activeStore?.taxRatePercent || 0}%)</span>
+                <span className="tabular-nums">{formatIDR(taxAmount)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-sm font-bold text-[#222222] pt-1 border-t border-neutral-100">
               <span>Total Tagihan</span>
               <span className="text-[#EE4D2D] tabular-nums">{formatIDR(grandTotal)}</span>
@@ -827,12 +859,12 @@ export const POSPage: React.FC = () => {
             className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition whitespace-nowrap shrink-0 ${
               activeCashSession
                 ? 'border-emerald-200 bg-emerald-50 text-[#16A34A]'
-                : 'border-amber-200 bg-amber-50 text-[#F59E0B]'
+                : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-[#EE4D2D]'
             }`}
           >
             {activeCashSession
               ? `Shift Aktif · ${formatIDR(activeCashSession.expectedCash)}`
-              : 'Buka Shift Kasir'}
+              : 'Shift Otomatis (Atur Modal)'}
           </button>
         </div>
 
@@ -881,7 +913,16 @@ export const POSPage: React.FC = () => {
               >
                 <button
                   type="button"
-                  onClick={() => openCustomizeModal(product)}
+                  onClick={() => {
+                    const hasOptions =
+                      (product.variants?.length || 0) > 1 ||
+                      (product.modifierGroups?.length || 0) > 0;
+                    if (hasOptions) {
+                      openCustomizeModal(product);
+                    } else {
+                      quickAddToCart(product);
+                    }
+                  }}
                   className="text-left flex-1 flex flex-col"
                 >
                   <div className="aspect-[4/3] w-full bg-neutral-100 overflow-hidden">
@@ -1131,21 +1172,6 @@ export const POSPage: React.FC = () => {
               </button>
             </div>
 
-            {!activeCashSession && (
-              <div className="mb-4 rounded-xl bg-amber-50 border border-amber-200 p-3 flex items-center justify-between gap-2">
-                <p className="text-xs text-amber-800">
-                  Shift kasir belum aktif. Buka shift untuk menyelesaikan transaksi.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowShiftModal(true)}
-                  className="px-3 py-1.5 rounded-lg bg-[#F59E0B] text-white text-xs font-semibold shrink-0"
-                >
-                  Buka Shift
-                </button>
-              </div>
-            )}
-
             {/* Mobile cart & order metadata inside sheet */}
             <div className="lg:hidden mb-4">{renderCartContent(true)}</div>
 
@@ -1194,7 +1220,7 @@ export const POSPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-neutral-700 mb-1">
-                      Uang Diterima (Rp)
+                      Uang Diterima (Rp — kosongkan jika Uang Pas)
                     </label>
                     <input
                       type="number"

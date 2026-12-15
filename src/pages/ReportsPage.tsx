@@ -23,9 +23,7 @@ export const ReportsPage: React.FC = () => {
   const [expAmount, setExpAmount] = useState('');
   const [savingExp, setSavingExp] = useState(false);
 
-  const canManageExpenses = ['OWNER', 'MANAGER', 'SUPERVISOR'].includes(
-    userProfile?.role || ''
-  );
+  const canManageExpenses = Boolean(userProfile?.role);
 
   const summary = useMemo(() => {
     const paid = orders.filter((o) => o.paymentStatus === 'PAID');
