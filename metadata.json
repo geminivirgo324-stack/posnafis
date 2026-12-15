@@ -1,0 +1,6 @@
+{
+  "name": "RetailHub POS",
+  "description": "Aplikasi Point of Sale F&B mobile-first dengan manajemen resep, stok bahan baku, dapur, dan sinkronisasi multi-outlet.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

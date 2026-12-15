@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: retailhub-pos
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: TZ
+        value: Asia/Jakarta
