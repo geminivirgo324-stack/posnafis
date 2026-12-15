@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Coffee, Cookie, CupSoda, Flame, Package, UtensilsCrossed } from 'lucide-react';
 
 interface Props {
@@ -15,6 +15,10 @@ export const ProductArtwork: React.FC<Props> = ({
   className = 'w-full h-full',
 }) => {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (src && !failed) {
     return (

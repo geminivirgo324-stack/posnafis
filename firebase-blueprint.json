@@ -79,7 +79,7 @@
         "description": { "type": "string", "maxLength": 500 },
         "categoryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "categoryName": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "imageUrl": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 120000 },
         "price": { "type": "integer" },
         "recipeCost": { "type": "integer" },
         "status": { "type": "string", "enum": ["ACTIVE", "OUT_OF_STOCK", "ARCHIVED"] },

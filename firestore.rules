@@ -146,7 +146,7 @@ service cloud.firestore {
         && (!('description' in data) || isValidString(data.description, 0, 500))
         && isValidId(data.categoryId)
         && isValidString(data.categoryName, 1, 80)
-        && (!('imageUrl' in data) || isValidString(data.imageUrl, 0, 500))
+        && (!('imageUrl' in data) || isValidString(data.imageUrl, 0, 120000))
         && isNonNegInt(data.price)
         && (!('recipeCost' in data) || isNonNegInt(data.recipeCost))
         && data.status in ['ACTIVE', 'OUT_OF_STOCK', 'ARCHIVED']

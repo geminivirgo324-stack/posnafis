@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   collection,
   doc,
@@ -7,7 +7,21 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { Layers, PackageCheck, Plus, Save, Scale, Sparkles, Tag, Trash2, UtensilsCrossed, X } from 'lucide-react';
+import {
+  Camera,
+  Layers,
+  PackageCheck,
+  Plus,
+  RefreshCw,
+  Save,
+  Scale,
+  Sparkles,
+  Tag,
+  Trash2,
+  Upload,
+  UtensilsCrossed,
+  X,
+} from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { useApp } from '../context/AppContext';
 import {
@@ -20,6 +34,11 @@ import {
   RecipeItem,
 } from '../types';
 import { computeRecipeCostPerServing, formatIDR, getDefaultConversion, makeId } from '../lib/format';
+import {
+  captureVideoFrameToDataUrl,
+  compressImageFileToDataUrl,
+  MAX_PRODUCT_IMAGE_CHARS,
+} from '../lib/imageUpload';
 import { buildJemberUmkmDataset, GENERATED_MENU_IMAGES, seedJemberUmkmMenu } from '../lib/sampleData';
 import { ProductArtwork } from '../components/ProductArtwork';
 
@@ -79,6 +98,20 @@ export const ProductsPage: React.FC = () => {
     { id: 'var_reg', name: 'Regular', priceDelta: 0 },
   ]);
   const [pModGroups, setPModGroups] = useState<ModifierGroup[]>([]);
+  const [photoProcessing, setPhotoProcessing] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const [productError, setProductError] = useState('');
+
+  // Camera Modal State
+  const [showCameraModal, setShowCameraModal] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState('');
+
+  const fileUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const nativeCameraInputRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
 
   // Ingredient Form Modal
   const [showIngModal, setShowIngModal] = useState(false);
@@ -135,6 +168,113 @@ export const ProductsPage: React.FC = () => {
     }
   };
 
+  const stopCameraStream = () => {
+    if (cameraStreamRef.current) {
+      cameraStreamRef.current.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraReady(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (cameraStreamRef.current) {
+        cameraStreamRef.current.getTracks().forEach((track) => track.stop());
+        cameraStreamRef.current = null;
+      }
+    };
+  }, []);
+
+  const startCameraStream = async (facing: 'environment' | 'user') => {
+    stopCameraStream();
+    setCameraError('');
+    setCameraReady(false);
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Browser atau tampilan ini tidak mendukung kamera langsung. Gunakan tombol Buka Kamera Perangkat di bawah.');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: facing },
+          width: { ideal: 1280 },
+          height: { ideal: 960 },
+        },
+        audio: false,
+      });
+      cameraStreamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => undefined);
+      }
+      setCameraReady(true);
+    } catch {
+      setCameraError(
+        'Izin kamera ditolak atau perangkat tidak memiliki kamera aktif. Anda tetap bisa memakai tombol Buka Kamera Perangkat.'
+      );
+    }
+  };
+
+  const handleOpenCamera = () => {
+    setPhotoError('');
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      nativeCameraInputRef.current?.click();
+      return;
+    }
+    setShowCameraModal(true);
+    void startCameraStream(cameraFacing);
+  };
+
+  const handleCloseCamera = () => {
+    stopCameraStream();
+    setShowCameraModal(false);
+    setCameraError('');
+  };
+
+  const handleToggleCameraFacing = () => {
+    const next = cameraFacing === 'environment' ? 'user' : 'environment';
+    setCameraFacing(next);
+    void startCameraStream(next);
+  };
+
+  const handleCaptureCameraFrame = () => {
+    if (!videoRef.current) return;
+    setPhotoError('');
+    try {
+      const dataUrl = captureVideoFrameToDataUrl(videoRef.current);
+      setPImageUrl(dataUrl);
+      handleCloseCamera();
+    } catch (err) {
+      setCameraError(err instanceof Error ? err.message : 'Gagal mengambil foto dari kamera.');
+    }
+  };
+
+  const handleFilePhotoSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setPhotoError('');
+    setProductError('');
+    setPhotoProcessing(true);
+    try {
+      const compressed = await compressImageFileToDataUrl(file);
+      setPImageUrl(compressed);
+      if (showCameraModal) {
+        handleCloseCamera();
+      }
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'Gagal memproses foto yang dipilih.');
+    } finally {
+      setPhotoProcessing(false);
+    }
+  };
+
   const openNewProductModal = () => {
     setEditingProductId(null);
     setPName('');
@@ -147,6 +287,8 @@ export const ProductsPage: React.FC = () => {
     setPStatus('ACTIVE');
     setPVariants([{ id: 'var_reg', name: 'Regular', priceDelta: 0 }]);
     setPModGroups([]);
+    setPhotoError('');
+    setProductError('');
     setShowProductModal(true);
   };
 
@@ -162,6 +304,8 @@ export const ProductsPage: React.FC = () => {
     setPStatus(p.status);
     setPVariants(p.variants?.length ? p.variants : [{ id: 'var_reg', name: 'Regular', priceDelta: 0 }]);
     setPModGroups(p.modifierGroups || []);
+    setPhotoError('');
+    setProductError('');
     setShowProductModal(true);
   };
 
@@ -209,6 +353,14 @@ export const ProductsPage: React.FC = () => {
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userProfile || !activeStore || !pCategoryId) return;
+    setProductError('');
+
+    const cleanImageUrl = pImageUrl.trim();
+    if (cleanImageUrl.length > MAX_PRODUCT_IMAGE_CHARS) {
+      setProductError('Ukuran foto terlalu besar. Silakan upload atau ambil ulang foto produk.');
+      return;
+    }
+
     const cat = categories.find((c) => c.id === pCategoryId);
     const priceInt = Math.max(0, Math.round(Number(pPrice || 0)));
 
@@ -221,7 +373,7 @@ export const ProductsPage: React.FC = () => {
       description: pDesc.trim().slice(0, 500),
       categoryId: pCategoryId,
       categoryName: cat?.name || 'Menu',
-      imageUrl: pImageUrl.trim().slice(0, 500),
+      imageUrl: cleanImageUrl,
       price: priceInt,
       status: pStatus,
       variants: pVariants.filter((v) => v.name.trim()),
@@ -239,6 +391,7 @@ export const ProductsPage: React.FC = () => {
           { id: makeId('prd'), ...payload, recipeCost: 0 },
         ]);
       }
+      handleCloseCamera();
       setShowProductModal(false);
       return;
     }
@@ -259,9 +412,11 @@ export const ProductsPage: React.FC = () => {
           updatedAt: serverTimestamp(),
         });
       }
+      handleCloseCamera();
       setShowProductModal(false);
       await refreshStoreData();
     } catch (err) {
+      setProductError(err instanceof Error ? err.message : 'Gagal menyimpan produk ke database.');
       handleFirestoreError(err, OperationType.WRITE, 'products');
     } finally {
       setSaving(false);
@@ -874,12 +1029,21 @@ export const ProductsPage: React.FC = () => {
               </h3>
               <button
                 type="button"
-                onClick={() => setShowProductModal(false)}
+                onClick={() => {
+                  handleCloseCamera();
+                  setShowProductModal(false);
+                }}
                 className="p-2 text-neutral-400 hover:text-neutral-700"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {productError && (
+              <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                {productError}
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
@@ -937,7 +1101,7 @@ export const ProductsPage: React.FC = () => {
                   className="w-full min-h-[42px] rounded-xl border border-neutral-200 px-3 text-sm font-bold tabular-nums"
                 />
               </div>
-              <div>
+              <div className="col-span-2">
                 <label className="block text-xs font-medium text-neutral-700 mb-1">Status</label>
                 <select
                   value={pStatus}
@@ -949,19 +1113,105 @@ export const ProductsPage: React.FC = () => {
                   <option value="ARCHIVED">Arsip</option>
                 </select>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-neutral-700 mb-1">Foto Menu</label>
-                <select
-                  value={pImageUrl}
-                  onChange={(e) => setPImageUrl(e.target.value)}
-                  className="w-full min-h-[42px] rounded-xl border border-neutral-200 px-3 text-xs bg-white"
-                >
-                  {IMAGE_PRESETS.map((img) => (
-                    <option key={img.label} value={img.url}>
-                      {img.label}
-                    </option>
-                  ))}
-                </select>
+              <div className="col-span-2">
+                <label className="block text-xs font-medium text-neutral-700 mb-1.5">Foto Menu</label>
+                <div className="rounded-2xl border border-neutral-200 bg-neutral-50/70 p-3 space-y-2.5">
+                  <div className="flex items-center gap-3">
+                    <div className="w-20 h-20 rounded-xl overflow-hidden border border-neutral-200 bg-white shrink-0">
+                      <ProductArtwork
+                        src={pImageUrl}
+                        alt={pName || 'Preview Foto Menu'}
+                        categoryName={categories.find((c) => c.id === pCategoryId)?.name || ''}
+                        className="w-full h-full"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <select
+                        value={IMAGE_PRESETS.some((img) => img.url === pImageUrl) ? pImageUrl : '__custom__'}
+                        onChange={(e) => {
+                          if (e.target.value !== '__custom__') {
+                            setPhotoError('');
+                            setPImageUrl(e.target.value);
+                          }
+                        }}
+                        className="w-full min-h-[38px] rounded-xl border border-neutral-200 px-3 text-xs bg-white"
+                      >
+                        {!IMAGE_PRESETS.some((img) => img.url === pImageUrl) && (
+                          <option value="__custom__">Foto Kustom (Upload / Kamera)</option>
+                        )}
+                        {IMAGE_PRESETS.map((img) => (
+                          <option key={img.label} value={img.url}>
+                            {img.label}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-[11px] text-neutral-500 leading-snug">
+                        {photoProcessing
+                          ? 'Mengompres foto agar ringan...'
+                          : pImageUrl.startsWith('data:image/')
+                            ? `Foto kustom siap disimpan (~${Math.max(1, Math.round((pImageUrl.length * 0.75) / 1024))} KB)`
+                            : pImageUrl
+                              ? 'Menggunakan foto contoh bawaan.'
+                              : 'Pilih foto contoh, upload galeri, atau foto langsung pakai kamera.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={photoProcessing}
+                      onClick={() => fileUploadInputRef.current?.click()}
+                      className="flex-1 min-w-[130px] min-h-[40px] px-3 rounded-xl border border-neutral-200 bg-white text-xs font-semibold text-[#222222] hover:bg-neutral-100 inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-[#EE4D2D]" />
+                      <span>Upload Foto</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={photoProcessing}
+                      onClick={handleOpenCamera}
+                      className="flex-1 min-w-[130px] min-h-[40px] px-3 rounded-xl bg-orange-50 border border-orange-200 text-xs font-semibold text-[#EE4D2D] hover:bg-orange-100 inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>Ambil Foto (Kamera)</span>
+                    </button>
+                    {pImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPhotoError('');
+                          setPImageUrl('');
+                        }}
+                        className="min-h-[40px] px-3 rounded-xl border border-neutral-200 bg-white text-xs font-semibold text-neutral-600 hover:text-red-600 hover:border-red-200 inline-flex items-center justify-center gap-1"
+                        title="Hapus Foto"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Hapus</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {photoError && (
+                    <p className="text-[11px] font-medium text-red-600">{photoError}</p>
+                  )}
+
+                  <input
+                    ref={fileUploadInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => void handleFilePhotoSelected(e)}
+                    className="hidden"
+                  />
+                  <input
+                    ref={nativeCameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(e) => void handleFilePhotoSelected(e)}
+                    className="hidden"
+                  />
+                </div>
               </div>
               <div className="col-span-2">
                 <label className="block text-xs font-medium text-neutral-700 mb-1">Deskripsi</label>
@@ -1031,12 +1281,86 @@ export const ProductsPage: React.FC = () => {
 
             <button
               type="submit"
-              disabled={saving}
-              className="w-full min-h-[46px] rounded-xl bg-[#EE4D2D] text-white text-sm font-bold hover:bg-[#d94124]"
+              disabled={saving || photoProcessing}
+              className="w-full min-h-[46px] rounded-xl bg-[#EE4D2D] text-white text-sm font-bold hover:bg-[#d94124] disabled:opacity-60"
             >
               {saving ? 'Menyimpan...' : 'Simpan Produk'}
             </button>
           </form>
+        </div>
+      )}
+
+      {/* LIVE CAMERA CAPTURE MODAL */}
+      {showCameraModal && (
+        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4">
+          <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white p-4 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Camera className="w-4 h-4 text-[#EE4D2D]" />
+                <h4 className="text-sm font-bold text-[#222222]">Ambil Foto Produk</h4>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseCamera}
+                className="p-2 text-neutral-400 hover:text-neutral-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-neutral-900 flex items-center justify-center">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className={`w-full h-full object-cover ${cameraError ? 'hidden' : 'block'}`}
+              />
+              {!cameraReady && !cameraError && (
+                <p className="absolute text-xs text-white/80">Menyalakan kamera perangkat...</p>
+              )}
+              {cameraError && (
+                <div className="p-5 text-center space-y-3">
+                  <p className="text-xs text-white/90 leading-relaxed">{cameraError}</p>
+                  <button
+                    type="button"
+                    onClick={() => nativeCameraInputRef.current?.click()}
+                    className="min-h-[42px] px-4 rounded-xl bg-[#EE4D2D] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Camera className="w-4 h-4" />
+                    <span>Buka Kamera Perangkat</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleCameraFacing}
+                className="min-h-[44px] px-3.5 rounded-xl border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 inline-flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Putar Kamera</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => nativeCameraInputRef.current?.click()}
+                className="min-h-[44px] px-3.5 rounded-xl border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+              >
+                Kamera Sistem
+              </button>
+              <button
+                type="button"
+                disabled={!cameraReady || Boolean(cameraError)}
+                onClick={handleCaptureCameraFrame}
+                className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#EE4D2D] text-white text-xs font-bold hover:bg-[#d94124] disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Jepret Foto</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
